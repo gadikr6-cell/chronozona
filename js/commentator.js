@@ -3,14 +3,14 @@
 (function (CZ) {
   const $ = (s) => document.querySelector(s);
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
-  let voice = null, hideT = 0, lastSay = 0, lastPrio = 0, unlocked = false;
+  let voice = null, hideT = 0, lastSay = 0, lastPrio = 0, unlocked = false, storyPool = [];
   const cool = {}; // cooldown podle klíče
 
   const LINES = {
     start: ['Dobrý den, vážení diváci, vítejte v Chronozóně! Jmenuji se Mirek a celou sezónu vám budu komentovat každý krok. RG studio vstupuje do hry!',
       'Krásný den v Strání, sedm nájemníků, jeden majitel a nájem, který nikdo nemá. Začínáme!'],
     back: ['A je zpátky! RG studio se vrací do Chronozóny. Majitel už brousí bloček.', 'Vítejte zpátky u přenosu z Chronozóny. Kde jsme to skončili? Jo, u dluhů.'],
-    rg: ['RG studio vchází do svého studia. Přes den svářečka, v noci party. Oficiálně se tu nahrává.', 'Domácí půda! Lednice, gauč, surf pod stropem. Tady se rodí legendy.', 'Studio. Fialová světla, herní počítače a vůně, kterou nebudeme komentovat.'],
+    rg: ['Robin vchází do RG studia. Ondra zase něco instaluje, Maro s Kikou okupují halu. Klasika.', 'RG studio vchází do svého studia. Přes den svářečka, v noci party. Oficiálně se tu nahrává.', 'Domácí půda! Lednice, gauč, surf pod stropem. Tady se rodí legendy.', 'Studio. Fialová světla, herní počítače a vůně, kterou nebudeme komentovat.'],
     zdena: ['Dílna Zdena servis. Tady se opravuje rychleji, než Bagry stihnou něco koupit.', 'Zdena, nejspolehlivější chlap v areálu. Zatím.'],
     bagry: ['Vstupujeme na dvůr Bagry Moravia. Pozor na hlavu, tady se lítá s penězi.', 'Bagry Moravia! Tým, který umí utratit víc, než vykope.'],
     lopuch: ['Lopuchova zahrádka. Bylinky, kaktus a smutek.', 'Tady sídlí Lopuch. Prý čajovna. Já tu viděl jednoho zákazníka. Byl to Lopuch.'],
@@ -25,9 +25,34 @@
     hriste: ['Fotbalové hřiště. Místní derby se tu hraje každou neděli. Rozhodčí utíká každou neděli.', 'Hřiště! Kdyby se tu hrálo jako se v Chronozóně utrácí, byli bychom mistři světa.'],
     kaplicka: ['Kaplička. Dobré místo na modlitbu za nájem.', 'U kapličky. Fukes sem prý chodí prosit o odpuštění. Každý týden.'],
     obecni: ['Obecní úřad. Tady se papíry ztrácejí rychleji než Bagrům peníze.'],
+    stana: ['A hele, Staňa Beloch! Zase jede do servisu za taťkou. Taťko, taťko, můžu ti podat klíč?', 'Staňa Beloch přijíždí do areálu. Vlezdoprdelka roku, vážení, letos opět bez konkurence!', 'Staňa jede za tátou do servisu. Zdena se tváří, že ho nevidí. Nepomáhá to.'],
+    mirka: ['Pozor, černý Brouk! Učitelka Mirka objíždí vesnici. Kdo nemá úkol, schovat se!', 'Učitelka Mirka ve svém černém Brouku. Rychlost přesně padesát, blinkr vždycky. Vzor pro celou obec.', 'Černý Volkswagen Brouk, vážení. Učitelka Mirka zase kontroluje, jestli děti nekouří za večerkou.'],
+    tajny: ['Černé auto bez světel u RG studia. Komentátor nic neviděl. Komentátor je slepý.', 'Někdo přijel. Nikdo neví kdo. Nikdo se neptá. Takhle to v Chronozóně chodí.'],
     village: ['RG studio vyráží do vesnice! Nádherná procházka, ale nájem se sám nezaplatí.', 'Daleko od areálu, vážení. Majitel to vidí z věžáku. Majitel vidí všechno.', 'Strání v celé kráse. Domky, zahrady, a nikdo netuší, co se děje v noci v RG studiu.'],
     forest: ['Les! Tady prý Fukes zakopal svoje svářečky. A pár lidí, co mu dlužili.', 'Vstupujeme do lesa. Klid, ptáci a žádný nájem. Zatím.'],
     farAway: ['Vážení, RG studio je teď na úplném kraji vesnice. Kdyby to Bagry věděly, pronajaly by mu studio.'],
+    story: [
+      'Víte, proč Bagry Moravia nekoupily navigaci? Protože by jim ukázala, kudy odchází peníze.',
+      'Historka z Chronozóny: jednou Fukes prodal dřevo majiteli areálu. Majitel ho pak prodal zpátky Fukesovi. Dvakrát dráž. Od té doby se nemluví.',
+      'Ondra Reňák jednou opravoval Svaťovi počítač. Našel v něm tři harddisky. Ani jeden nebyl Svaťův.',
+      'Laďo Mahdal kdysi viděl, jak hoří Fukesova dílna. Řekl jen: v pohodě. A dopil kafe.',
+      'Ví se, proč Zdena nikdy nebere telefon? Protože vždycky volá Staňa. Taťko, taťko.',
+      'Maro a Kika přišli do studia na pět minut. Bylo to před třemi měsíci. Pořád tam jsou.',
+      'Lopuch jednou zkoušel prodávat čaj Bagrům. Koupili celou zásobu. Pak zjistili, že to není pivo.',
+      'Svaťa má ve výkupu ceduli: Kupujeme vše. Pod ní menší ceduli: Na původ se neptáme. A pod ní ještě menší: Fukesi, ty ne.',
+      'Robinovi psi jsou nejlépe placení zaměstnanci v areálu. Dostávají párek každý den. Nájem neplatí.',
+      'Majitel areálu prý spí ve věžáku s dalekohledem. Kdo nezaplatí, toho uvidí i v noci.',
+      'Bagry jednou vykopaly poklad. Byl to jejich vlastní zlatý řetěz, ztracený o týden dřív. Oslavovali tři dny.',
+      'Proč Fukes nosí metr osmdesát centimetrů? Říká, že je to metr. Zbytek je provize.',
+      'Ondra prý jednou zrychlil počítač o dvě stě procent. Stačilo odinstalovat dvacet her, které tam nahrál Maro.',
+      'Učitelka Mirka jednou dala pětku i navigaci v autě. Že prý zbytečně odbočuje.',
+      'Staňa Beloch jednou Zdenovi podal klíč. Zdena se tak lekl, že ho pustil na nohu. Staňovi. Od té doby podává jen kafe.',
+      'Kika chtěla, aby Maro uklidil studio. Maro uklidil sebe. Na gauč.',
+      'Zlatý bagr Bagrů Moravia má vlastní pojištění. Bagry samotné žádné nemají.',
+      'V Chronozóně platí jednoduché pravidlo: co se stane v noci v RG studiu, nahrálo se v nahrávacím studiu. Tečka.',
+      'Jednou se Svaťa pokusil vykoupit Laďovo dřevo. Laďo řekl v pohodě a dal mu ho zadarmo. Svaťa to nedokázal pochopit dodnes.',
+      'Robin kdysi přivařil Fukesovi zámek k bráně. Fukes ho tři dny zkoušel prodat jako umění.',
+    ],
     idle: ['Stojí. Pořád stojí. Vážení, toto je nejnapínavější stání sezóny.', 'Žádný pohyb. Buď přemýšlí, nebo usnul. U RG studia obojí možné.', 'Tak co, budeme makat, nebo jen koukat na Svaťu?'],
     lowEnergy: ['Energie dochází! Chtělo by to párek z benzínky nebo Monster z lednice.', 'Hráč vypadá jako Lopuch po čaji. Doplnit energii, prosím!'],
     jobStart: { weld: ['Svařování v RG studiu! Kuklu na hlavu, zákazník čeká.', 'RG studio svařuje! Jiskry lítají, pozor na fialové LEDky!'], repair: ['Melouch u Zdeny. Teď se ukáže, jestli poznáš klíč od kladiva.'], dig: ['Bagrování! A pozor, uprostřed parkuje šéfův Mercedes!'], saw: ['Řezání dřeva pro Fukese! Uvidíme, o kolik tě tentokrát ošidí.', 'Pila v ruce, Fukes za zády. Hlídejte si výplatu!'] },
@@ -99,6 +124,12 @@
       if (cd && cool[key] && now - cool[key] < cd * 1000) return false;
       const arr = LINES[key]; if (!arr) return false;
       const ok = K.say(pick(arr), prio); if (ok) cool[key] = now; return ok;
+    },
+    quietFor() { return (performance.now() - lastSay) / 1000; },
+    story() {
+      if (!storyPool.length) storyPool = LINES.story.slice().sort(() => Math.random() - .5);
+      lastPrio = 0; lastSay = 0; // vtip má přednost před drobnými hláškami, ale ne před dramatem
+      K.say(storyPool.pop(), 1);
     },
     job(type) { const a = LINES.jobStart[type]; if (a) K.say(pick(a), 2); },
     jobResult(score) { K.line(score >= 0.6 ? 'jobGood' : 'jobBad', 2); },

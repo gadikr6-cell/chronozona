@@ -44,6 +44,39 @@
     stopBeat() { if (this.beatTimer) clearInterval(this.beatTimer); this.beatTimer = null; },
   };
 
+  // ================= HUDBA NA POZADÍ =================
+  // Klidná melodická smyčka generovaná WebAudio: akordy Am–F–C–G a pentatonická melodie. Během miniher pauza.
+  const CHORDS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
+  const PENTA = [69, 72, 74, 76, 79, 81, 84];
+  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const Music = CZ.Music = {
+    on: false, paused: false, timer: null, step: 0, mel: 2, gain: null,
+    start() {
+      if (Music.on || !A.ctx) return; Music.on = true;
+      Music.gain = A.ctx.createGain(); Music.gain.gain.value = 0.9; Music.gain.connect(A.ctx.destination);
+      Music.timer = setInterval(Music.tick, 60000 / 84 / 2); // osminy, 84 BPM
+    },
+    pause() { Music.paused = true; }, resume() { Music.paused = false; },
+    note(f, t0, dur, type, vol, attack) {
+      const c = A.ctx, o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g).connect(Music.gain); o.start(t0); o.stop(t0 + dur + 0.05);
+    },
+    tick() {
+      const s = Music.step++;
+      if (!A.ctx || A.muted || Music.paused || A.beatTimer || document.hidden) return;
+      const t0 = A.ctx.currentTime + 0.02, bar = Math.floor(s / 8) % 4, ch = CHORDS[bar];
+      const night = CZ.Game.S && CZ.Game.S.phase === 'night';
+      if (s % 8 === 0) for (const m of ch) Music.note(mtof(m - 12), t0, 5.4, 'sine', 0.018, 0.8);       // pad
+      if (s % 8 === 0) Music.note(mtof(ch[0] - 24), t0, 2.6, 'triangle', 0.03, 0.05);               // bas
+      if (s % 2 === 0 && Math.random() < (night ? 0.45 : 0.65)) {                                      // melodie
+        Music.mel = CZ.clamp(Music.mel + Math.floor(Math.random() * 3) - 1, 0, PENTA.length - 1);
+        Music.note(mtof(PENTA[Music.mel] - (night ? 12 : 0)), t0, 0.9, 'triangle', 0.022, 0.01);
+      }
+    },
+  };
+
   // ================= RUNNER =================
   const MG = CZ.MG = { active: false };
   let cur = null, raf = 0, last = 0, resolveFn = null;
@@ -59,7 +92,7 @@
   MG.start = function (type, opts) {
     return new Promise((res) => {
       const g = GAMES[type](opts || {});
-      cur = g; resolveFn = res; MG.active = true; CZ.paused = true;
+      cur = g; resolveFn = res; MG.active = true; CZ.paused = true; Music.pause();
       g.t = 0; g.msgs = []; g.state = 'intro';
       $('#mgTitle').textContent = g.title; $('#mgInfo').textContent = '';
       $('#mgIntroText').innerHTML = g.intro;
@@ -115,7 +148,7 @@
   function close(result) {
     const g = cur; if (!g) return;
     g.state = 'closed'; cancelAnimationFrame(raf); CZ.Audio.stopBeat();
-    $('#mg').classList.add('hidden'); cur = null; MG.active = false; CZ.paused = CZ.UI.open;
+    $('#mg').classList.add('hidden'); cur = null; MG.active = false; CZ.paused = CZ.UI.open; Music.resume();
     const r = resolveFn; resolveFn = null; r && r(result);
   }
   MG.debug = () => cur;

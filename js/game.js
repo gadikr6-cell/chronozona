@@ -9,7 +9,7 @@
 
   // ---------- Nájemníci (nájmy podle zadání) ----------
   const TENANTS = {
-    rg:     { name: 'RG studio',       rent: 10000, money: 12000, biz: 'svařování, studio a noční party' },
+    rg:     { name: 'RG studio',       rent: 10000, money: 12000, biz: 'Robin – svařování, studio a noční party' },
     zdena:  { name: 'Zdena servis',    rent: 7000,  money: 15000, biz: 'autoservis' },
     bagry:  { name: 'Bagry Moravia',   rent: 20000, money: 60000, biz: 'zemní práce' },
     lopuch: { name: 'Lopuch',          rent: 15000, money: 9000,  biz: 'bylinková čajovna' },
@@ -29,6 +29,11 @@
     svata:  { skin: H('#dcae86'), shirt: H('#6b4a2b'), pants: H('#3b4f7a'), shoes: H('#222'), hat: 'hair', hair: H('#1c1c1c'), beard: H('#2a2a2a') },
     lado:   { skin: H('#e2b18a'), shirt: H('#b03030'), pants: H('#3b4f7a'), shoes: H('#4a3220'), hat: 'hair', hair: H('#6a6a6a'), beard: H('#7a7a7a') },
     fukes:  { skin: H('#d8a882'), shirt: H('#5b6b3a'), pants: H('#3d3a34'), shoes: H('#2a2a2a'), hat: 'cap', hatCol: H('#a8322a'), beard: H('#4a3a2a') },
+    ondra:  { skin: H('#e8bd98'), shirt: H('#ececec'), pants: H('#2b3a5a'), shoes: H('#eee'), hat: 'hair', hair: H('#3a2a1c'), glasses: H('#111') },
+    maro:   { skin: H('#dcad86'), shirt: H('#1d1d1d'), pants: H('#3b3b3b'), shoes: H('#c0392b'), hat: 'cap', hatCol: H('#f0f0f0'), beard: H('#3a2a1a') },
+    kika:   { skin: H('#f0c9a8'), shirt: H('#e26aa8'), pants: H('#2a2a3a'), shoes: H('#fff'), hat: 'long', hair: H('#5a3a22'), scale: 0.93 },
+    stana:  { skin: H('#e6b892'), shirt: H('#3f8fd0'), pants: H('#2f3f5f'), shoes: H('#eee'), hat: 'hair', hair: H('#c8a060') },
+    tajny:  { skin: H('#c9a080'), shirt: H('#0d0d0d'), pants: H('#0d0d0d'), shoes: H('#000'), hat: 'hood', hatCol: H('#000'), glasses: H('#000') },
     majitel:{ skin: H('#eac3a0'), shirt: H('#232323'), pants: H('#232323'), shoes: H('#111'), hat: 'hair', hair: H('#e8e8e8'), scale: 1.05 },
   };
 
@@ -361,6 +366,11 @@
     svata: () => CZ.pick(['Kupuju všechno. Prodávám všechno. Nevím nic.', 'Máš doma nějakej kov? Nebo kabely? Nebo souseda?', 'To není kradený, to je… přemístěný.']),
     lado: () => CZ.pick(['V pohodě.', 'Dřevo je klidný. Já jsem klidnej. Všechno je v pohodě.', 'Nájem mám zaplacenej na tři měsíce dopředu. V pohodě.', 'Bagry zase něco koupili? V pohodě. Mě to nevadí.']),
     fukes: () => S.tenants.fukes.status === 'ok' ? CZ.pick(['Suchý dřevo, kamaráde. Suchý jak poušť. Neptej se, proč kape.', 'Metr je metr. Můj je jen trochu… úspornější.', 'Pro tebe speciální cena. Dvojnásobná.', 'Já nikoho neošidil. Oni se jen špatně podívali.', 'Mně se daří skvěle. Hlavně to neříkej majiteli.']) : CZ.pick(['…to nebyl můj benzín.', 'Kdo mi zapálil dřevo? Jo… já.', 'Pojištění je pro lidi, co plánujou vyhořet.']),
+    ondra: () => CZ.pick(['Robine, ten počítač zase jede jak Fukesova dodávka. Přeinstaluju to.', 'Kdo zase stahoval „drivery“ z divnejch stránek? Svaťa?', 'RAM, kámo. Potřebuješ víc RAM. Všichni potřebujou víc RAM.', 'Já tady jen spravuju počítače. Co se děje v noci, nevím. Nic nevím.']),
+    maro: () => CZ.pick(['Čau Robine! Kika chtěla jít domů, tak jsme přišli sem.', 'Dneska je party? Vždycky je party.', 'Viděls ten zlatej bagr? Kika chce taky jeden.', 'Já tu jen sedím. Sedím tu profesionálně.']),
+    kika: () => CZ.pick(['Maro, pojď už… Ne, počkej, ještě chvíli.', 'Robine, máte tu hrozně hezký fialový světla.', 'Psi jsou nejlepší členové RG studia. Bez debat.', 'Kdo vypil všechny Monstery z lednice? Maro?']),
+    stana: () => CZ.pick(['Jedu za taťkou do servisu. Taťko, potřebuješ s něčím pomoct? Taťko? Taťko!', 'Zdena je nejlepší mechanik na světě. Fakt. Říkám to, protože je to pravda. A protože je to taťka.', 'Tvoje auto je fakt hezký, Robine. Fakt. Můžu ti ho umýt?', 'Pane majiteli, máte dneska krásnou kravatu!']),
+    tajny: () => CZ.pick(['…', 'Nevidíš mě.', 'Jsem tu jen pro… vodu. Minerálku.']),
     majitel: () => CZ.pick(['Nájem je splatný na konci měsíce. Ne „někdy“, pane studio.', 'Pozoruju vás ze věžáku. Všechny.', 'Ta vaše „nahrávací studia“ jsou nějak hlasitá v noci.']),
   };
   CZ.Game.talk = (k) => (TALK[k] ? TALK[k]() : '…');

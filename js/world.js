@@ -487,6 +487,8 @@
     else if (h === 'helmet') P(M4.chain(M4.T(0, 1.97 + idle, 0), M4.S(0.42, 0.16, 0.42)), spec.hatCol);
     else if (h === 'mask') P(M4.chain(M4.T(0, 1.75 + idle, 0.12), M4.S(0.38, 0.38, 0.14)), spec.hatCol);
     else if (h === 'hair') P(M4.chain(M4.T(0, 1.93 + idle, -0.02), M4.S(0.36, 0.08, 0.36)), spec.hair || [0.3, 0.2, 0.1]);
+    else if (h === 'long') { P(M4.chain(M4.T(0, 1.93 + idle, -0.02), M4.S(0.37, 0.09, 0.37)), spec.hair); P(M4.chain(M4.T(0, 1.68 + idle, -0.15), M4.S(0.38, 0.5, 0.1)), spec.hair); }
+    if (spec.glasses) P(M4.chain(M4.T(0, 1.77 + idle, 0.175), M4.S(0.3, 0.07, 0.01)), spec.glasses);
     if (extra && extra.carry) P(M4.chain(M4.T(0.25, 1.0, 0.25), M4.S(0.5, 0.35, 0.25)), extra.carry);
     R.draw('plane', M4.chain(M4.T(x, 0.09, z), M4.S(0.9 * s, 1, 0.9 * s)), [0, 0, 0], null, 0.25);
   };
@@ -518,6 +520,18 @@
     P(M4.chain(sl, M4.T(0.5, 1.9, 1.2), M4.RX(-0.7 + lift), M4.T(0, 0, 1.6), M4.S(0.35, 0.4, 3.2)), body);
     P(M4.chain(sl, M4.T(0.5, 1.9, 1.2), M4.RX(-0.7 + lift), M4.T(0, 0, 3.1), M4.RX(1.9 - lift), M4.T(0, 0, 1.2), M4.S(0.3, 0.3, 2.4)), body);
     P(M4.chain(sl, M4.T(0.5, 1.9, 1.2), M4.RX(-0.7 + lift), M4.T(0, 0, 3.1), M4.RX(1.9 - lift), M4.T(0, 0, 2.4), M4.S(0.8, 0.6, 0.6)), [0.25, 0.25, 0.25]);
+  };
+
+  // VW Brouk (učitelka Mirka) – oblé tvary z ikosaedru
+  W.drawBeetle = function (x, z, yaw, c) {
+    const R = CZ.R, base = M4.chain(M4.T(x, 0, z), M4.RY(yaw));
+    R.draw('blob', M4.mul(base, M4.chain(M4.T(0, 0.85, 0), M4.S(2.0, 1.15, 4.3))), c);
+    R.draw('blob', M4.mul(base, M4.chain(M4.T(0, 1.45, -0.2), M4.S(1.7, 1.1, 2.4))), c);
+    R.draw('box', M4.mul(base, M4.chain(M4.T(0, 1.5, 0.45), M4.RX(-0.5), M4.S(1.3, 0.5, 0.05))), [0.15, 0.2, 0.28]);
+    for (const sx of [-0.55, 0.55]) R.draw('box', M4.mul(base, M4.chain(M4.T(sx, 0.9, 2.05), M4.S(0.3, 0.3, 0.1))), [1, 1, 0.9], [0.6, 0.6, 0.5]);
+    for (const [ox, oz] of [[-.9, 1.3], [.9, 1.3], [-.9, -1.4], [.9, -1.4]])
+      R.draw('cyl', M4.mul(base, M4.chain(M4.T(ox, 0.36, oz), M4.RZ(Math.PI / 2), M4.S(0.72, 0.3, 0.72))), [0.08, 0.08, 0.08]);
+    R.draw('plane', M4.chain(M4.T(x, 0.09, z), M4.RY(yaw), M4.S(2.2, 1, 4.4)), [0, 0, 0], null, 0.25);
   };
 
   W.drawCar = function (x, z, yaw, c) {

@@ -13,9 +13,16 @@
 
   // ---------- NPC ----------
   const HOMES = { zdena: [11, -19.5], bagry: [-28, -21], lopuch: [4.2, 2.2], svata: [1.5, 23.2], lado: [-34, 7.5], fukes: [23.6, 18.5] };
+  const NAMES = { ondra: 'Ondra Reňák', maro: 'Maro Kolaja', kika: 'Kristýna (Kika)', stana: 'Staňa Beloch', majitel: 'Majitel areálu', tajny: '???' };
+  const npcName = (k) => NAMES[k] || CZ.TENANTS[k].name;
+  CZ.Main_npcName = npcName;
   function spawnNPCs() {
     npcs = [];
     const S = CZ.Game.S;
+    // RG studio parta (chodí za Robinem): Ondra u počítačů, Maro s Kikou v hale a u gauče
+    npcs.push({ k: 'ondra', x: 21.5, z: -9.2, hx: 21.5, hz: -9.2, area: [18, -10, 26, -6], yaw: Math.PI, walk: 0, tx: null, tz: null, wait: 4, path: null, bubble: null });
+    npcs.push({ k: 'maro', x: 20, z: 1, hx: 20, hz: 1, area: [18.5, -1.5, 30, 4.5], yaw: 0, walk: 0, tx: null, tz: null, wait: 2, path: null, bubble: null });
+    npcs.push({ k: 'kika', x: 21.2, z: 1.8, hx: 21.2, hz: 1.8, area: [18.5, -1.5, 30, 4.5], yaw: 0, walk: 0, tx: null, tz: null, wait: 3, path: null, bubble: null });
     for (const k in HOMES) {
       const st = S.tenants[k].status; if (st === 'gone' || st === 'evicted') continue;
       npcs.push({ k, x: HOMES[k][0], z: HOMES[k][1], hx: HOMES[k][0], hz: HOMES[k][1], yaw: 0, walk: 0, tx: null, tz: null, wait: CZ.rand(1, 5), path: null, bubble: null });
@@ -175,14 +182,64 @@
     return { x: a[0] + (b[0] - a[0]) * k + dz * lane, z: a[1] + (b[1] - a[1]) * k - dx * lane, yaw: Math.atan2(dx, dz) };
   }
 
+  // ---------- Návštěvy autem: Staňa do servisu za tátou, tajemný noční zákazník ----------
+  let visit = null, visitT = 25, nightVisitDone = false, mirka = null;
+  const VISITS = {
+    stana: { col: CZ.hex('#3f8fd0'), path: [[-62, 30.5], [13, 30.5], [13, 22], [15.5, -9]], walkTo: [13.2, -18.6], stay: 40, exit: [[13, 22], [13, 34.5], [60, 34.5]], kom: 'stana' },
+    tajny: { col: CZ.hex('#111111'), path: [[60, 34.5], [21.5, 34.5], [21.5, 27], [19.5, 12.5]], walkTo: [23.5, 7.4], stay: 14, exit: [[21.5, 27], [21.5, 30.5], [-62, 30.5]], kom: 'tajny' },
+  };
+  function startVisit(k) {
+    const V = VISITS[k];
+    visit = { k, V, st: 'drive', car: { x: V.path[0][0], z: V.path[0][1], yaw: 0 }, path: V.path.slice(1), npc: null, t: 0 };
+  }
+  function driveCar(car, path, dt, sp) {
+    if (!path.length) return true;
+    const [tx, tz] = path[0], dx = tx - car.x, dz = tz - car.z, d = Math.hypot(dx, dz);
+    if (d < 0.5) { path.shift(); return !path.length; }
+    const st = Math.min(d, sp * dt); car.x += dx / d * st; car.z += dz / d * st; car.yaw = Math.atan2(dx, dz);
+    return false;
+  }
+  function updateVisits(dt) {
+    const S = CZ.Game.S;
+    if (S.phase === 'day') nightVisitDone = false;
+    if (!visit) {
+      visitT -= dt;
+      if (visitT <= 0 && playing && !CZ.paused) {
+        if (S.phase === 'day') { startVisit('stana'); visitT = CZ.rand(110, 170); }
+        else if (!nightVisitDone && S.discoBan === 0) { startVisit('tajny'); nightVisitDone = true; visitT = CZ.rand(60, 90); }
+        else visitT = 20;
+      }
+    } else {
+      const v = visit;
+      if (v.st === 'drive' && driveCar(v.car, v.path, dt, 9)) {
+        v.st = 'in'; const [wx, wz] = v.V.walkTo;
+        v.npc = { k: v.k, x: v.car.x + 1.6, z: v.car.z, hx: wx, hz: wz, yaw: 0, walk: 0, tx: null, tz: null, wait: 99, path: [[wx, wz]], bubble: null, parked: true };
+        npcs.push(v.npc);
+        if (Math.hypot(player.x - v.car.x, player.z - v.car.z) < 70) CZ.Kom.line(v.V.kom, 2);
+      } else if (v.st === 'in' && !v.npc.path.length) { v.st = 'stay'; v.t = v.V.stay; v.npc.parked = false; v.npc.wait = 3; }
+      else if (v.st === 'stay') { v.t -= dt; if (v.t <= 0) { v.st = 'out'; v.npc.parked = true; v.npc.path = [[v.car.x + 1.6, v.car.z]]; } }
+      else if (v.st === 'out' && !v.npc.path.length) { v.npc.dead = true; v.st = 'leave'; v.path = v.V.exit.map(p => p.slice()); }
+      else if (v.st === 'leave' && driveCar(v.car, v.path, dt, 11)) visit = null;
+    }
+    // učitelka Mirka a její černý Brouk objíždí vesnici
+    if (mirka) {
+      mirka.s += mirka.v * dt; if (mirka.s > roadLen) mirka.s -= roadLen;
+      const p = roadAt(mirka.s, 1.9); mirka.x = p.x; mirka.z = p.z; mirka.yaw = p.yaw;
+      if (Math.hypot(player.x - mirka.x, player.z - mirka.z) < 22) CZ.Kom.line('mirka', 1, 150);
+    }
+  }
+
   // ---------- Komentátor: kde hráč je a co dělá ----------
-  let komT = 0, idleT = 0, lastSpot = null, lowWarned = false;
+  let komT = 0, idleT = 0, lastSpot = null, lowWarned = false, storyT = 40;
   function komTick(dt, moving) {
     const S = CZ.Game.S;
     idleT = moving ? 0 : idleT + dt;
     if (idleT > 35) { CZ.Kom.line('idle', 1, 60); idleT = 0; }
     if (S.energy < 30 && S.phase === 'day' && !lowWarned) { lowWarned = CZ.Kom.line('lowEnergy', 2); }
     if (S.energy >= 30) lowWarned = false;
+    // když se zrovna nic neděje, Mirek vypráví vtipy a historky
+    storyT -= dt;
+    if (storyT <= 0) { storyT = CZ.rand(45, 75); if (!nearStation && CZ.Kom.quietFor() > 18) CZ.Kom.story(); }
     komT -= dt; if (komT > 0) return; komT = 0.5;
     let spot = null;
     for (const sp of W.spots) if (Math.hypot(player.x - sp.x, player.z - sp.z) < sp.r) { spot = sp.id; break; }
@@ -239,7 +296,10 @@
         n.walk = Math.max(0, n.walk - dt * 4); n.wait -= dt;
         const pd = Math.hypot(player.x - n.x, player.z - n.z);
         if (pd < 4) { const ty = Math.atan2(player.x - n.x, player.z - n.z); let d = ty - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 5); }
-        else if (n.wait <= 0) { n.tx = n.hx + CZ.rand(-2.5, 2.5); n.tz = n.hz + CZ.rand(-2, 2); }
+        else if (n.wait <= 0 && !n.parked) {
+          if (n.k === 'kika') { const m = npcs.find(q => q.k === 'maro'); if (m && Math.random() < .6) { n.tx = m.x + 0.9; n.tz = m.z + 0.4; } }
+          if (n.tx == null) { if (n.area) { n.tx = CZ.rand(n.area[0], n.area[2]); n.tz = CZ.rand(n.area[1], n.area[3]); } else { n.tx = n.hx + CZ.rand(-2.5, 2.5); n.tz = n.hz + CZ.rand(-2, 2); } }
+        }
       }
       if (n.leaving && n.x > 85) n.dead = true;
     }
@@ -254,6 +314,7 @@
       if (d > 0.3) { const sp = pd > 6 ? 6.5 : 3; g.x += dx / d * sp * dt; g.z += dz / d * sp * dt; g.yaw = Math.atan2(dx, dz); g.walk = 1; } else g.walk = Math.max(0, g.walk - dt * 5);
     }
 
+    updateVisits(dt);
     // Auta na silnici
     for (const c of roadCars) { c.s += c.v * dt; if (c.s > roadLen) c.s -= roadLen; if (c.s < 0) c.s += roadLen; const p = roadAt(c.s, c.v > 0 ? 1.9 : -1.9); c.x = p.x; c.z = p.z; c.yaw = p.yaw + (c.v > 0 ? 0 : Math.PI); }
 
@@ -309,6 +370,8 @@
     if (S && S.excavatorGold) R.draw('box', M4.chain(M4.T(-32, 0.05, -30), M4.S(5, 0.02, 6)), [0, 0, 0], [0.4, 0.33, 0.05], 0.35);
     // Auta na silnici
     for (const c of roadCars) if (Math.hypot(c.x - player.x, c.z - player.z) < 260) W.drawCar(c.x, c.z, c.yaw, c.col);
+    if (visit) W.drawCar(visit.car.x, visit.car.z, visit.car.yaw, visit.V.col);
+    if (mirka) W.drawBeetle(mirka.x, mirka.z, mirka.yaw, [0.05, 0.05, 0.06]);
     // Postavy
     W.drawCharacter(CZ.LOOKS.rg, player.x, player.z, player.yaw, player.walk, t);
     for (const n of npcs) {
@@ -352,9 +415,11 @@
     };
     const top = cam.mode === 'top';
     for (const [i, l] of W.labels.entries()) show('L' + i, labelText(l), l.x, l.y, l.z, l.cls, top ? 0 : 45);
+    show('PLAYER', 'Robin', player.x, 2.35, player.z, 'npc', top ? 30 : 0);
+    if (mirka) show('MIRKA', 'Učitelka Mirka 🐞', mirka.x, 2.6, mirka.z, 'npc', cam.mode === 'top' ? 80 : 30);
     for (const n of npcs) {
       if (!npcVisible(n)) { show('N' + n.k, '', 0, -999, 0, 'npc', 1); show('B' + n.k, '', 0, -999, 0, 'bubble', 1); continue; }
-      const nm = n.k === 'majitel' ? 'Majitel areálu' : CZ.TENANTS[n.k].name;
+      const nm = npcName(n.k);
       show('N' + n.k, nm, n.x, 2.35, n.z, 'npc', top ? 30 : 14);
       if (n.bubble) show('B' + n.k, n.bubble.text, n.x, 2.9, n.z, 'bubble', 60);
       else { const el = labelEls.get('B' + n.k); if (el) el.style.display = 'none'; }
@@ -378,7 +443,7 @@
     $('#hudHeat').style.width = S.heat + '%';
     const pr = $('#prompt');
     if (nearStation) {
-      const txt = nearStation.npc ? '💬 Mluvit: ' + (nearStation.npc.k === 'majitel' ? 'Majitel areálu' : CZ.TENANTS[nearStation.npc.k].name) : CZ.Game.stationLabel(nearStation.id);
+      const txt = nearStation.npc ? '💬 Mluvit: ' + npcName(nearStation.npc.k) : CZ.Game.stationLabel(nearStation.id);
       pr.innerHTML = (isTouch ? '' : '<kbd>E</kbd> ') + txt; pr.classList.remove('hidden'); $('#btnAct').classList.add('ready');
     } else { pr.classList.add('hidden'); $('#btnAct').classList.remove('ready'); }
   }
@@ -413,7 +478,7 @@
   function intro() {
     CZ.UI.modal({ title: '🏭 Vítej v Chronozóně', html: '<p>Starý průmyslový areál. Sedm nájemníků. Jeden majitel s bločkem. A nájem, který se platí každý měsíc.</p>' +
       '<table class="rank"><tr><td>RG studio</td><td class="num">10 000</td></tr><tr><td>Zdena servis</td><td class="num">7 000</td></tr><tr><td>Bagry Moravia</td><td class="num">20 000</td></tr><tr><td>Lopuch</td><td class="num">15 000</td></tr><tr><td>Svaťa</td><td class="num">8 000</td></tr><tr><td>Laďo Mahdal</td><td class="num">8 000</td></tr><tr><td>Vyjebanec Fukes</td><td class="num">12 000</td></tr></table>' +
-      '<p>Ty jsi <b>RG studio</b>. Přes den svářečka a „nahrávací studio“. V noci… party. A o tom, co se prodává na diskotéce, <b>nikdo nesmí vědět</b>. 🤫</p>' + HELP,
+      '<p>Ty jsi <b>Robin, majitel RG studia</b>. Do studia za tebou chodí Ondra Reňák (počítače), Maro Kolaja a Kika. Přes den svářečka a „nahrávací studio“. V noci… party. A o tom, co se prodává na diskotéce, <b>nikdo nesmí vědět</b>. 🤫</p>' + HELP,
       buttons: [{ t: 'JDEME NA TO 🔥', cls: 'primary' }] });
   }
 
@@ -424,7 +489,7 @@
     document.body.classList.toggle('touch', isTouch);
     playing = true; CZ.Main.reset();
     night = CZ.Game.S.phase === 'night' ? 1 : 0;
-    CZ.Kom.unlock();
+    CZ.Kom.unlock(); CZ.Audio.init(); CZ.Music.start();
     if (fresh) intro(); else CZ.UI.toast('Vítej zpět v Chronozóně');
     setTimeout(() => CZ.Kom.line(fresh ? 'start' : 'back', 4), fresh ? 400 : 600);
     CZ.UI.ticker('Vítej v Chronozóně. Nájem se platí na konci měsíce. Majitel nikdy nezapomíná.');
@@ -437,6 +502,7 @@
     initRoad();
     roadCars = [['#c0392b', 13], ['#ecf0f1', -11], ['#f1c40f', 15], ['#2e86de', -14], ['#7f8c8d', 12], ['#27ae60', -16]].map(([c, v], i) => ({ s: i * roadLen / 6, v, col: CZ.hex(c), x: 0, z: 0, yaw: 0 }));
     CZ.Kom.init();
+    mirka = { s: roadLen * 0.42, v: 8, x: 0, z: 0, yaw: 0 };
     if (CZ.Game.hasSave()) $('#btnContinue').classList.remove('hidden');
     $('#btnNew').addEventListener('click', () => { CZ.Audio.init(); startGame(true); });
     $('#btnContinue').addEventListener('click', () => { CZ.Audio.init(); startGame(false); });
@@ -451,7 +517,7 @@
     }
     CZ.Game.demo(); spawnNPCs(); // scéna za titulkem, bez ukládání
     requestAnimationFrame(frame);
-    window.CZ_DEBUG = { player, cam, get npcs() { return npcs; }, act, toggleCam, startGame };
+    window.CZ_DEBUG = { player, cam, get npcs() { return npcs; }, get visit() { return visit; }, act, toggleCam, startGame, forceVisit(k) { startVisit(k); }, forceStory() { storyT = 0; } };
   }
   window.addEventListener('load', boot);
 })(window.CZ);
