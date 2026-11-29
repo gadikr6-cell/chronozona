@@ -5,14 +5,14 @@
   const { M4, World: W } = CZ;
   CZ.paused = false;
 
-  const player = { x: 23.5, z: 8.5, yaw: Math.PI, walk: 0 };
+  const player = { x: 15.5, z: -9.5, yaw: Math.PI / 2, walk: 0 };
   const cam = { mode: 'top', yaw: 0.35, pitchTop: 1.08, distTop: 34, pitchThird: 0.32, distThird: 6.5 };
   const input = { keys: {}, joy: { x: 0, y: 0, id: null, ox: 0, oy: 0 }, drag: null, pinch: null };
   let playing = false, night = 0, t = 0, nearStation = null, npcs = [], dogs = [], roadCars = [], fire = [];
   const isTouch = ('ontouchstart' in window) || matchMedia('(pointer:coarse)').matches;
 
   // ---------- NPC ----------
-  const HOMES = { zdena: [11, -19.5], bagry: [-28, -21], lopuch: [4.2, 2.2], svata: [1.5, 23.2], lado: [-34, 7.5], fukes: [23.6, 18.5] };
+  const HOMES = { zdena: [12, -22.6], bagry: [-28, -21], lopuch: [4.2, 2.2], svata: [5, 22.6], lado: [-34, 7.5], fukes: [21, 10.5] };
   const NAMES = { ondra: 'Ondra Reňák', maro: 'Maro Kolaja', kika: 'Kristýna (Kika)', stana: 'Staňa Beloch', majitel: 'Majitel areálu', tajny: '???' };
   const npcName = (k) => NAMES[k] || CZ.TENANTS[k].name;
   CZ.Main_npcName = npcName;
@@ -20,20 +20,20 @@
     npcs = [];
     const S = CZ.Game.S;
     // RG studio parta (chodí za Robinem): Ondra u počítačů, Maro s Kikou v hale a u gauče
-    npcs.push({ k: 'ondra', x: 21.5, z: -9.2, hx: 21.5, hz: -9.2, area: [18, -10, 26, -6], yaw: Math.PI, walk: 0, tx: null, tz: null, wait: 4, path: null, bubble: null });
-    npcs.push({ k: 'maro', x: 20, z: 1, hx: 20, hz: 1, area: [18.5, -1.5, 30, 4.5], yaw: 0, walk: 0, tx: null, tz: null, wait: 2, path: null, bubble: null });
-    npcs.push({ k: 'kika', x: 21.2, z: 1.8, hx: 21.2, hz: 1.8, area: [18.5, -1.5, 30, 4.5], yaw: 0, walk: 0, tx: null, tz: null, wait: 3, path: null, bubble: null });
+    npcs.push({ k: 'ondra', x: 30, z: -12.5, hx: 30, hz: -12.5, area: [26.5, -16.5, 30.3, -8], yaw: Math.PI, walk: 0, tx: null, tz: null, wait: 4, path: null, bubble: null });
+    npcs.push({ k: 'maro', x: 20.5, z: -9, hx: 20.5, hz: -9, area: [19, -15.5, 24.8, -4.2], yaw: 0, walk: 0, tx: null, tz: null, wait: 2, path: null, bubble: null });
+    npcs.push({ k: 'kika', x: 21.4, z: -8.2, hx: 21.4, hz: -8.2, area: [19, -15.5, 24.8, -4.2], yaw: 0, walk: 0, tx: null, tz: null, wait: 3, path: null, bubble: null });
     for (const k in HOMES) {
       const st = S.tenants[k].status; if (st === 'gone' || st === 'evicted') continue;
       npcs.push({ k, x: HOMES[k][0], z: HOMES[k][1], hx: HOMES[k][0], hz: HOMES[k][1], yaw: 0, walk: 0, tx: null, tz: null, wait: CZ.rand(1, 5), path: null, bubble: null });
     }
     npcs.push({ k: 'majitel', x: 12, z: 22, hx: 12, hz: 22, yaw: 0, walk: 0, tx: null, tz: null, wait: 3, path: null, bubble: null, onlyRentWeek: true });
-    dogs = [{ x: 22, z: 8, yaw: 0, walk: 0, tx: 22, tz: 8, col: CZ.hex('#b8864f'), wait: 0 }, { x: 25, z: 8.5, yaw: 2, walk: 0, tx: 25, tz: 8.5, col: CZ.hex('#a06c3c'), wait: 1 }];
+    dogs = [{ x: 14, z: -11, yaw: 0, walk: 0, tx: 14, tz: -11, col: CZ.hex('#b8864f'), wait: 0 }, { x: 14.5, z: -7.5, yaw: 2, walk: 0, tx: 14.5, tz: -7.5, col: CZ.hex('#a06c3c'), wait: 1 }];
   }
   function npcVisible(n) { return !n.onlyRentWeek || CZ.Game.S.week === 4; }
 
   CZ.Main = {
-    reset() { player.x = 23.5; player.z = 8.5; player.yaw = Math.PI; spawnNPCs(); updateHUD(); },
+    reset() { player.x = 15.5; player.z = -9.5; player.yaw = Math.PI / 2; spawnNPCs(); updateHUD(); },
     npcLeave(k) {
       const n = npcs.find(q => q.k === k); if (!n) return;
       n.path = [[13, 24], [13, 32.5], [90, 32.5]]; n.leaving = true;
@@ -185,8 +185,8 @@
   // ---------- Návštěvy autem: Staňa do servisu za tátou, tajemný noční zákazník ----------
   let visit = null, visitT = 25, nightVisitDone = false, mirka = null;
   const VISITS = {
-    stana: { col: CZ.hex('#3f8fd0'), path: [[-62, 30.5], [13, 30.5], [13, 22], [15.5, -9]], walkTo: [13.2, -18.6], stay: 40, exit: [[13, 22], [13, 34.5], [60, 34.5]], kom: 'stana' },
-    tajny: { col: CZ.hex('#111111'), path: [[60, 34.5], [21.5, 34.5], [21.5, 27], [19.5, 12.5]], walkTo: [23.5, 7.4], stay: 14, exit: [[21.5, 27], [21.5, 30.5], [-62, 30.5]], kom: 'tajny' },
+    stana: { col: CZ.hex('#3f8fd0'), path: [[-62, 30.5], [20, 30.5], [20, 22], [20, 9], [13.5, -3], [13.5, -14]], walkTo: [15.5, -19.4], stay: 40, exit: [[13.5, -3], [20, 9], [20, 22], [20, 34.5], [60, 34.5]], kom: 'stana' },
+    tajny: { col: CZ.hex('#111111'), path: [[60, 34.5], [20, 34.5], [20, 22], [20, 9], [12.5, -2]], walkTo: [16.6, -9.5], stay: 14, exit: [[20, 9], [20, 22], [20, 30.5], [-62, 30.5]], kom: 'tajny' },
   };
   function startVisit(k) {
     const V = VISITS[k];
@@ -245,7 +245,8 @@
     for (const sp of W.spots) if (Math.hypot(player.x - sp.x, player.z - sp.z) < sp.r) { spot = sp.id; break; }
     if (!spot) {
       const dc = Math.hypot(player.x, player.z + 10);
-      if (W.forestsM.some(f => ((player.x - f.x) / f.ex) ** 2 + ((player.z - f.z) / f.ez) ** 2 < 1)) spot = 'forest';
+      let nt = 0; for (const tr of W.trees) if (tr.forest && Math.abs(tr.x - player.x) < 14 && Math.abs(tr.z - player.z) < 14 && ++nt >= 6) break;
+      if (nt >= 6) spot = 'forest';
       else if (dc > 420) spot = 'farAway';
       else if (dc > 110) spot = 'village';
     }
@@ -309,7 +310,7 @@
     for (const [i, g] of dogs.entries()) {
       const pd = Math.hypot(player.x - g.x, player.z - g.z);
       if (pd < 10 && pd > 2.5) { g.tx = player.x + (i ? 1.4 : -1.4); g.tz = player.z + 1.2; }
-      else if (pd >= 10) { g.wait -= dt; if (g.wait <= 0) { g.tx = 23 + CZ.rand(-6, 6); g.tz = 8 + CZ.rand(-1, 2); g.wait = CZ.rand(2, 6); } }
+      else if (pd >= 10) { g.wait -= dt; if (g.wait <= 0) { g.tx = 14.5 + CZ.rand(-2.5, 2); g.tz = -9.5 + CZ.rand(-4, 4); g.wait = CZ.rand(2, 6); } }
       const dx = g.tx - g.x, dz = g.tz - g.z, d = Math.hypot(dx, dz);
       if (d > 0.3) { const sp = pd > 6 ? 6.5 : 3; g.x += dx / d * sp * dt; g.z += dz / d * sp * dt; g.yaw = Math.atan2(dx, dz); g.walk = 1; } else g.walk = Math.max(0, g.walk - dt * 5);
     }
@@ -329,7 +330,7 @@
   }
 
   // ---------- Render ----------
-  const LED = [[16.6, -12.1, 32.4, -12.0], [16.5, -12, 16.6, -3.4], [32.4, -12, 32.5, -3.4]];
+  const LED = [[32.2, -17.5, 32.25, -1.5], [25.8, -17.6, 32.2, -17.55], [25.8, -1.45, 32.2, -1.4]];
   function render() {
     const R = CZ.R, S = CZ.Game.S;
     R.resize();
@@ -339,16 +340,17 @@
     const env = envFor(night, cs.dist);
     // světla: nejbližší k hráči
     const L = [];
-    L.push({ x: 24, y: 4.6, z: -8, r: 13, c: [0.55 + night * .4, 0.18, 0.95] });
+    L.push({ x: 29, y: 4.6, z: -9.5, r: 13, c: [0.55 + night * .4, 0.18, 0.95] });
     if (night > 0.05) {
       for (const lp of W.lamps) L.push({ x: lp.x, y: lp.y, z: lp.z, r: 16, c: [1.1 * night, 0.85 * night, 0.5 * night] });
-      L.push({ x: 24 + Math.sin(t * 2) * 5, y: 3.5, z: -7, r: 10, c: [0.9 * night, 0.1, 0.6 * night] });
+      L.push({ x: 29 + Math.sin(t * 2) * 2.5, y: 3.5, z: -9.5 + Math.cos(t * 1.3) * 5, r: 10, c: [0.9 * night, 0.1, 0.6 * night] });
     }
     if (S && S.tenants.fukes.status === 'burning') L.push({ x: W.fukesFire.x, y: 5, z: W.fukesFire.z, r: 22, c: [2 + Math.sin(t * 20) * .3, 0.8, 0.2] });
     L.sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z));
     env.lights = L.slice(0, 6);
     R.begin(vp, cs.eye, env);
     R.draw(W.staticMesh, M4.ident());
+    if (W.groundTex) { const r = W.texRect; R.drawTextured('plane', M4.chain(M4.T(r[0] + r[2] / 2, 0.005, r[1] + r[3] / 2), M4.S(r[2], 1, r[3])), W.groundTex, r); }
 
     const zone = W.zoneAt(player.x, player.z);
     const fukesDead = S && S.tenants.fukes.status !== 'ok';
@@ -361,7 +363,7 @@
     const ledC = [0.55, 0.15 + 0.1 * Math.sin(t * 2), 1.0];
     for (const [x0, z0, x1, z1] of LED) R.draw('box', M4.chain(M4.T((x0 + x1) / 2, 4.9, (z0 + z1) / 2), M4.S(Math.max(.08, x1 - x0), 0.08, Math.max(.08, z1 - z0))), [0, 0, 0], ledC);
     if (night > 0.3) { // disko koule
-      R.draw('blob', M4.chain(M4.T(25.5, 4.4, -7.5), M4.RY(t * 1.5), M4.S(.8, .8, .8)), [.8, .8, .9], [0.3 + 0.3 * Math.sin(t * 9), 0.2, 0.5]);
+      R.draw('blob', M4.chain(M4.T(29, 4.4, -7), M4.RY(t * 1.5), M4.S(.8, .8, .8)), [.8, .8, .9], [0.3 + 0.3 * Math.sin(t * 9), 0.2, 0.5]);
     }
     // Bagry
     const gold = S && S.excavatorGold, sh = 0.5 + 0.5 * Math.sin(t * 3);
@@ -499,6 +501,7 @@
     try { CZ.R.init($('#gl')); }
     catch (e) { $('#titleErr').textContent = 'Tvůj prohlížeč nepodporuje WebGL: ' + e.message; return; }
     W.build(); CZ.MG.init(); setupInput();
+    if (window.CZ_STRANI_TEX) { const img = new Image(); img.onload = () => { W.groundTex = CZ.R.loadTexture(img); }; img.src = window.CZ_STRANI_TEX; }
     initRoad();
     roadCars = [['#c0392b', 13], ['#ecf0f1', -11], ['#f1c40f', 15], ['#2e86de', -14], ['#7f8c8d', 12], ['#27ae60', -16]].map(([c, v], i) => ({ s: i * roadLen / 6, v, col: CZ.hex(c), x: 0, z: 0, yaw: 0 }));
     CZ.Kom.init();

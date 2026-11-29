@@ -10,7 +10,7 @@
     stations: [],    // {id,x,z,r}
     lamps: [],       // {x,y,z}
     trees: [],
-    bounds: { x0: -300, z0: -250, x1: 850, z1: 320 },
+    bounds: { x0: -298, z0: -240, x1: 830, z1: 375 },
     spots: [],       // místa pro komentátora {id,x,z,r,name}
   };
   let B; // statický batch
@@ -113,26 +113,23 @@
   W.build = function () {
     B = new CZ.Batch();
 
-    // Terén
-    ground(-700, -600, 1200, 700, 0, col.grass);
-    for (let i = 0; i < 14; i++) { // pole na severu s brázdami
-      ground(-120, -140 + i * 6, 140, -137 + i * 6, 0.02, i % 2 ? col.field : C('#7f9a45'));
-    }
-    ground(-140, -60, -60, 30, 0.03, col.field2);
+    // Terén: mimo letecký snímek tráva, snímek se kreslí zvlášť jako textura (main.js)
+    ground(-900, -800, 1500, 900, -0.02, col.grass);
     ground(-46, -46, 36, 27, 0.04, col.asphalt);           // asfalt areálu
     ground(-44, -44, -18, -18, 0.06, col.gravel);          // dvůr Bagrů
-    ground(-44, -14, -32, 10, 0.06, C('#7d6a4c'));         // dřevosklad Laďa
-    ground(14, 6, 34, 10, 0.06, col.cobble);               // kostky před RG
+    ground(-44, -14, -32, 10, 0.06, C('#7d6a4c'));         // dřevosklad (Laďo)
+    ground(11, -15, 18, -4, 0.06, col.cobble);              // kostky před vraty RG
     ground(1, -9, 7.5, 3, 0.07, C('#6aa143'));             // Lopuchova zahrádka
-    for (let x = -58; x < 50; x += 6) ground(x, 32.35, x + 3, 32.65, 0.1, col.line); // středová čára u areálu
+    ground(-62, 28, 52, 37, 0.08, col.road);               // silnice před areálem
+    for (let x = -58; x < 50; x += 6) ground(x, 32.35, x + 3, 32.65, 0.1, col.line);
     for (let z = 28.6; z < 36.6; z += 0.9) ground(24, z, 28, z + 0.45, 0.1, col.line); // přechod
     ground(-4, 37, 24, 56, 0.07, col.asphalt2);            // benzínka
-    ground(8, 26.5, 18, 28.2, 0.06, col.asphalt2);          // vjezd do areálu
+    ground(4, 26, 22, 28.2, 0.06, col.asphalt2);           // vjezd do areálu
 
     // Plot
     const fence = (x0, z0, x1, z1) => solid(x0, z0, x1, z1, 2, col.fence);
-    fence(-46.3, -46.3, -46, 26); fence(-46.3, -46.3, 36, -46); fence(36, -46.3, 36.3, -8);
-    fence(-46.3, 26, 4, 26.3); fence(22, 26, 36.3, 26.3); fence(36, 18, 36.3, 26.3);
+    fence(-46.3, -46.3, -46, 26); fence(-46.3, -46.3, 22, -46); fence(36, -21, 36.3, 26.3);
+    fence(-46.3, 26, 4, 26.3); fence(22, 26, 36.3, 26.3);
 
     // 1) Dvůr Bagry Moravia (SZ) – hromady, skruže, palety
     for (const [x, z, s] of [[-40, -40, 3], [-36, -42, 2.4], [-42, -33, 2.2], [-24, -41, 2]])
@@ -143,30 +140,29 @@
     label('Bagry Moravia', -31, 6, -32, 'tenant', 'bagry');
     W.stations.push({ id: 'bagrovani', x: -30, z: -23, r: 3 });
 
-    // 2) Velká severní hala (červená/šedá střecha)
-    solid(-16, -42, 20, -31, 7, col.wallGrey);
-    gable(-16, -42, 2, -31, 7, 2.5, col.roofRed);
-    gable(2, -42, 20, -31, 7, 2.5, col.roofGrey);
-    windows(-16, -42, 20, -31, 1, 6, 2, 's');
-    box(-12, 9.2, -40, -9, 10, -37, C('#9a9a9a')); box(8, 9.2, -38, 12, 10, -35, C('#9a9a9a'));
+    // 2) Velká severní hala (červená/šedá střecha), končí u věžáku
+    solid(-16, -44, 22, -33, 7, col.wallGrey);
+    gable(-16, -44, 3, -33, 7, 2.5, col.roofRed);
+    gable(3, -44, 22, -33, 7, 2.5, col.roofGrey);
+    windows(-16, -44, 22, -33, 1, 6, 2, 's');
 
-    // 3) Věžák (kancelář Zdeny)
-    solid(21, -45, 31, -31, 24, col.wallBeige);
-    for (const sd of ['s', 'w', 'e']) windows(21, -45, 31, -31, 1, 23, 7, sd);
-    box(20.6, 24, -45.4, 31.4, 24.5, -30.6, C('#7a746a'));
-    box(25.5, 24.5, -40, 26, 28, -39.5, C('#888'));
+    // 3) Věžák
+    solid(22, -46, 33, -20, 24, col.wallBeige);
+    for (const sd of ['s', 'w', 'e']) windows(22, -46, 33, -20, 1, 23, 7, sd);
+    box(21.6, 24, -46.4, 33.4, 24.5, -19.6, C('#7a746a'));
+    box(27.3, 24.5, -40, 27.8, 28, -39.5, C('#888'));
 
-    // 4) Zdena servis – dílna (vstup z jihu)
-    hall({ id: 'zdena', x0: 8, z0: -30, x1: 21, z1: -17, h: 5, wall: col.wallBeige, roof: col.roofFlat, roofType: 'flat',
-      doors: [{ side: 's', a: 11, b: 18 }], doorH: 4, floor: C('#6f6f6c') });
-    box(12, 0, -27, 17, 0.25, -21, C('#c43b2a'));             // zvedák
-    for (const [x, z] of [[12.3, -26.5], [16.7, -26.5], [12.3, -21.5], [16.7, -21.5]]) box(x - .2, 0, z - .2, x + .2, 1.5, z + .2, C('#c43b2a'));
-    car(14.5, -24, 0, C('#2f5fa8'));
-    box(8.4, 0, -29.6, 20.6, 3.2, -29.2, C('#56606b'));         // stěna s nářadím
-    for (let i = 0; i < 9; i++) box(9 + i * 1.3, 1.2 + (i % 3) * .5, -29.2, 9.4 + i * 1.3, 1.9 + (i % 3) * .5, -29.0, C('#c9ccd0'));
-    for (let i = 0; i < 4; i++) B.add('cyl', M4.chain(M4.T(19.6, 0.15 + i * 0.3, -19), M4.S(1.1, 0.3, 1.1)), C('#1c1c1c'));
-    label('Zdena servis', 14.5, 7.5, -23, 'tenant', 'zdena');
-    W.stations.push({ id: 'oprava', x: 14.5, z: -20.5, r: 2.6 });
+    // 4) Zdena servis – dílna přilepená k věžáku (podle mapy Chronozóny), vjezd z jihu
+    hall({ id: 'zdena', x0: 9, z0: -32.5, x1: 22, z1: -20, h: 5, wall: col.wallBeige, roof: col.roofFlat, roofType: 'flat',
+      doors: [{ side: 's', a: 12, b: 19 }], doorH: 4, floor: C('#6f6f6c') });
+    box(13, 0, -29.5, 18, 0.25, -23.5, C('#c43b2a'));             // zvedák
+    for (const [x, z] of [[13.3, -29], [17.7, -29], [13.3, -24], [17.7, -24]]) box(x - .2, 0, z - .2, x + .2, 1.5, z + .2, C('#c43b2a'));
+    car(15.5, -26.5, 0, C('#2f5fa8'));
+    box(9.4, 0, -32.1, 21.6, 3.2, -31.7, C('#56606b'));          // stěna s nářadím
+    for (let i = 0; i < 9; i++) box(10 + i * 1.3, 1.2 + (i % 3) * .5, -31.7, 10.4 + i * 1.3, 1.9 + (i % 3) * .5, -31.5, C('#c9ccd0'));
+    for (let i = 0; i < 4; i++) B.add('cyl', M4.chain(M4.T(20.6, 0.15 + i * 0.3, -21.6), M4.S(1.1, 0.3, 1.1)), C('#1c1c1c'));
+    label('Zdena servis', 15.5, 7.5, -26, 'tenant', 'zdena');
+    W.stations.push({ id: 'oprava', x: 15.5, z: -22.5, r: 2.6 });
 
     // 5) Budova Bagry Moravia
     solid(-31, -16, -16, 1, 8, col.wallBeige);
@@ -186,76 +182,74 @@
     for (let i = 0; i < 3; i++) box(1.6 + i * 2, 0, -1.5, 3 + i * 2, 0.5, 1.5, C('#6b4a2e'));
     label('Lopuch', 4.2, 4.6, -3, 'tenant', 'lopuch');
 
-    // 8) RG STUDIO – hala s modrými vraty (podle fotky a videa)
-    hall({ id: 'rg', x0: 16, z0: -13, x1: 33, z1: 6, h: 5.5, wall: col.wallWhite, roof: col.roofRed2, roofType: 'gable', roofH: 3,
-      doors: [{ side: 's', a: 21, b: 26 }], doorH: 4.2, floor: C('#6d6a66'), ceil: C('#8a6f4f') });
-    box(20.8, 0, 5.7, 21, 4.3, 6.1, col.blueGate); box(26, 0, 5.7, 26.2, 4.3, 6.1, col.blueGate);
-    box(26.2, 0, 6.0, 29.5, 4.2, 6.15, col.blueGate);            // odsunuté křídlo vrat
-    // zelená tabule = příčka mezi halou a studiem, dveře 24–27
-    box(16.3, 0, -3.2, 24, 3.6, -2.9, C('#2f6b45')); box(27, 0, -3.2, 32.7, 3.6, -2.9, C('#2f6b45'));
-    box(24, 3.0, -3.2, 27, 3.6, -2.9, C('#2f6b45'));
-    W.colliders.push({ x0: 16.3, z0: -3.2, x1: 24, z1: -2.9 }, { x0: 27, z0: -3.2, x1: 32.7, z1: -2.9 });
-    for (let i = 0; i < 6; i++) box(17 + i * 1.1, 1.2 + (i % 2) * .8, -2.88, 17.8 + i * 1.1, 1.25 + (i % 2) * .8, -2.86, C('#e8efe8')); // křída
-    // vybavení haly
-    box(16.4, 0, 0, 17.4, 2.1, 1.1, C('#b9bdc2'));               // lednice (stanice)
-    box(16.4, 0, 1.4, 17.4, 1.8, 3.2, C('#efefe6'));             // skříňka s nálepkama
-    B.add('cyl', M4.chain(M4.T(18.2, 0.3, 4.3), M4.S(0.7, 0.6, 0.7)), C('#f07a1a')); // oranžový kýbl
-    W.colliders.push({ x0: 16.3, z0: 0, x1: 17.5, z1: 3.3 });
-    box(28, 0.4, 0.5, 31.5, 0.9, 2.2, C('#3b3b3b'));             // motorka (rám)
-    B.add('cyl', M4.chain(M4.T(28.3, 0.55, 1.35), M4.RZ(Math.PI / 2), M4.S(1.1, 0.25, 1.1)), C('#1a1a1a'));
-    B.add('cyl', M4.chain(M4.T(31.2, 0.55, 1.35), M4.RZ(Math.PI / 2), M4.S(1.1, 0.25, 1.1)), C('#3a8fd6'));
-    box(31.6, 0, 3.4, 32.6, 1.1, 4.6, C('#c0392b')); box(31.7, 1.1, 3.6, 32.5, 1.25, 4.4, C('#333')); // svářečka RG
-    W.colliders.push({ x0: 31.5, z0: 3.3, x1: 32.7, z1: 4.7 });
-    W.stations.push({ id: 'svarovani', x: 30.4, z: 4, r: 2 });
-    // studio: cihlová zeď, PC stoly, gauč, DJ pult
-    box(16.4, 0, -12.6, 32.6, 5.4, -12.3, C('#8c7f78'));
-    for (let r = 0; r < 9; r++) for (let i = 0; i < 12; i++) box(16.6 + i * 1.35 + (r % 2) * .6, .3 + r * .55, -12.32, 17.6 + i * 1.35 + (r % 2) * .6, .7 + r * .55, -12.26, C('#6f6560'));
+    // 8) RG STUDIO – otočené: hřeben sever–jih, modrá vrata do dvora (západ). Vlevo hala, vpravo studio.
+    hall({ id: 'rg', x0: 18, z0: -18, x1: 33, z1: -1, h: 5.5, wall: col.wallWhite, roof: col.roofRed2, roofType: 'gable', roofH: 3, ridgeZ: true,
+      doors: [{ side: 'w', a: -12, b: -7 }], doorH: 4.2, floor: C('#6d6a66'), ceil: C('#8a6f4f') });
+    box(17.6, 0, -12.2, 18.0, 4.3, -12.0, col.blueGate); box(17.6, 0, -7, 18.0, 4.3, -6.8, col.blueGate);
+    box(17.5, 0, -6.8, 17.65, 4.2, -3.5, col.blueGate);            // odsunuté křídlo vrat
+    // zelená tabule = příčka mezi halou a studiem (x 25.5), dveře z -6..-3
+    box(25.4, 0, -17.65, 25.7, 3.6, -6, C('#2f6b45')); box(25.4, 0, -3, 25.7, 3.6, -1.35, C('#2f6b45'));
+    box(25.4, 3.0, -6, 25.7, 3.6, -3, C('#2f6b45'));
+    W.colliders.push({ x0: 25.4, z0: -17.65, x1: 25.7, z1: -6 }, { x0: 25.4, z0: -3, x1: 25.7, z1: -1.35 });
+    for (let i = 0; i < 6; i++) box(25.36, 1.2 + (i % 2) * .8, -16.5 + i * 1.5, 25.38, 1.25 + (i % 2) * .8, -15.7 + i * 1.5, C('#e8efe8')); // křída
+    // hala: lednice, skříňka, kýbl, motorka, svářečka
+    box(18.4, 0, -17.6, 19.5, 2.1, -16.6, C('#b9bdc2'));             // lednice
+    box(19.8, 0, -17.6, 21.8, 1.8, -16.7, C('#efefe6'));             // skříňka s nálepkama
+    W.colliders.push({ x0: 18.35, z0: -17.65, x1: 21.9, z1: -16.5 });
+    B.add('cyl', M4.chain(M4.T(19, 0.3, -2.4), M4.S(0.7, 0.6, 0.7)), C('#f07a1a')); // oranžový kýbl
+    box(21, 0.4, -3.3, 24.5, 0.9, -2, C('#3b3b3b'));                  // motorka
+    B.add('cyl', M4.chain(M4.T(21.3, 0.55, -2.65), M4.RX(Math.PI / 2), M4.RZ(Math.PI / 2), M4.S(1.1, 0.25, 1.1)), C('#1a1a1a'));
+    B.add('cyl', M4.chain(M4.T(24.2, 0.55, -2.65), M4.RZ(Math.PI / 2), M4.S(1.1, 0.25, 1.1)), C('#3a8fd6'));
+    box(23.8, 0, -16.2, 25, 1.1, -15.2, C('#c0392b')); box(23.9, 1.1, -16.1, 24.9, 1.25, -15.3, C('#333')); // svářečka RG
+    W.colliders.push({ x0: 23.7, z0: -16.3, x1: 25.1, z1: -15.1 });
+    W.stations.push({ id: 'svarovani', x: 23.2, z: -13.9, r: 2 }, { id: 'lednice', x: 19, z: -15.4, r: 1.8 });
+    // studio: cihlová zeď (východ), PC stoly, gauč, DJ pult
+    box(32.3, 0, -17.65, 32.65, 5.4, -1.35, C('#8c7f78'));
+    for (let r = 0; r < 9; r++) for (let i = 0; i < 15; i++) box(32.26, .3 + r * .55, -17.4 + i * 1.1 + (r % 2) * .5, 32.3, .7 + r * .55, -16.6 + i * 1.1 + (r % 2) * .5, C('#6f6560'));
     for (let i = 0; i < 3; i++) {
-      const x = 18 + i * 2.6;
-      box(x, 0, -12, x + 2.2, 0.8, -10.8, C('#1d1d22'));         // stůl
-      box(x + 0.3, 0.8, -11.9, x + 1.9, 1.75, -11.8, C('#111'));   // monitor
-      W.dyn.push({ geo: 'box', m: M4.chain(M4.T(x + 1.1, 1.28, -11.78), M4.S(1.45, 0.8, 0.02)), col: [0.1, 0.1, 0.1], emit: [0.15, 0.55, 0.9], key: 'monitor' });
-      box(x + 0.7, 0, -10.3, x + 1.5, 1.4, -9.6, C('#2a2a33'));    // herní křeslo
+      const z = -16.8 + i * 2.6;
+      box(31, 0, z, 32.25, 0.8, z + 2.2, C('#1d1d22'));               // stůl
+      box(32.0, 0.8, z + 0.3, 32.12, 1.75, z + 1.9, C('#111'));        // monitor
+      W.dyn.push({ geo: 'box', m: M4.chain(M4.T(31.98, 1.28, z + 1.1), M4.S(0.02, 0.8, 1.45)), col: [0.1, 0.1, 0.1], emit: [0.15, 0.55, 0.9], key: 'monitor' });
+      box(29.6, 0, z + 0.7, 30.3, 1.4, z + 1.5, C('#2a2a33'));         // herní křeslo
     }
-    W.colliders.push({ x0: 18, z0: -12, x1: 25.6, z1: -10.6 });
-    box(28, 0, -12, 32.5, 0.5, -10, C('#4b2b5e')); box(28, 0.5, -12, 32.5, 1.3, -11.4, C('#4b2b5e')); // gauč
-    W.colliders.push({ x0: 28, z0: -12, x1: 32.5, z1: -10.2 });
-    box(26.5, 0, -7, 29.5, 1.1, -5.8, C('#222')); box(26.7, 1.1, -6.9, 29.3, 1.2, -6, C('#555')); // DJ pult
-    W.colliders.push({ x0: 26.5, z0: -7, x1: 29.5, z1: -5.8 });
-    for (let i = 0; i < 2; i++) box(25.3 + i * 4.6, 0, -6.8, 26.1 + i * 4.6, 1.8, -6, C('#151515')); // repro
-    W.stations.push({ id: 'gauc', x: 30.2, z: -9.3, r: 2.2 }, { id: 'lednice', x: 18.3, z: 0.6, r: 1.8 },
-      { id: 'disco', x: 28, z: -4.8, r: 2.2 }, { id: 'pc', x: 21.8, z: -9.6, r: 2.4 });
-    label('RG studio', 24.5, 10.5, -3.5, 'tenant rg', 'rg');
-    // před halou: IBC kontejner, pneumatiky, modrý sud (z fotky)
-    box(14.4, 0, 0.5, 15.6, 1.2, 2.5, C('#e9e6d6')); box(14.35, 1.2, 0.45, 15.65, 1.26, 2.55, C('#9a9a9a'));
-    for (let i = 0; i < 4; i++) B.add('cyl', M4.chain(M4.T(15, 0.13 + i * 0.26, 4.2), M4.S(0.95, 0.26, 0.95)), C('#181818'));
-    B.add('cyl', M4.chain(M4.T(32.2, 0.5, 7.2), M4.S(0.7, 1, 0.7)), C('#2f7fd0'));
-    W.colliders.push({ x0: 14.3, z0: 0.4, x1: 15.7, z1: 4.8 });
+    W.colliders.push({ x0: 31, z0: -16.8, x1: 32.3, z1: -9.4 });
+    box(27.5, 0, -3.2, 32.2, 0.5, -1.4, C('#4b2b5e')); box(27.5, 0.5, -2, 32.2, 1.3, -1.4, C('#4b2b5e')); // gauč
+    W.colliders.push({ x0: 27.5, z0: -3.2, x1: 32.2, z1: -1.4 });
+    box(27.2, 0, -11.5, 28.4, 1.1, -8.5, C('#222')); box(27.3, 1.1, -11.3, 28.2, 1.2, -8.7, C('#555')); // DJ pult
+    W.colliders.push({ x0: 27.2, z0: -11.5, x1: 28.4, z1: -8.5 });
+    for (const z of [-12.6, -8.2]) box(27.4, 0, z, 28.2, 1.8, z + 0.8, C('#151515'));     // repro
+    W.stations.push({ id: 'gauc', x: 29.8, z: -4.3, r: 2.2 }, { id: 'disco', x: 26.4, z: -10, r: 2 }, { id: 'pc', x: 29.2, z: -13, r: 2.4 });
+    label('RG studio', 25.5, 10.5, -9.5, 'tenant rg', 'rg');
+    // před vraty: IBC kontejner, pneumatiky, modrý sud (z fotky)
+    box(15.2, 0, -17.2, 16.4, 1.2, -15.2, C('#e9e6d6')); box(15.15, 1.2, -17.25, 16.45, 1.26, -15.15, C('#9a9a9a'));
+    for (let i = 0; i < 4; i++) B.add('cyl', M4.chain(M4.T(16.3, 0.13 + i * 0.26, -4.6), M4.S(0.95, 0.26, 0.95)), C('#181818'));
+    B.add('cyl', M4.chain(M4.T(16.9, 0.5, -2.6), M4.S(0.7, 1, 0.7)), C('#2f7fd0'));
+    W.colliders.push({ x0: 15.1, z0: -17.3, x1: 16.5, z1: -15.1 }, { x0: 15.8, z0: -5.1, x1: 16.8, z1: -4.1 });
 
-    // 9) Vyjebanec Fukes – dřevo a podvody (střecha zvlášť kvůli požáru)
-    solid(27, 9, 35, 16, 4.5, col.wallBeige);
+    // 9) Vyjebanec Fukes – dílna hned pod RG studiem, sklad dřeva jižně od ní (střecha zvlášť kvůli požáru)
+    solid(22, 1, 32, 8, 4.5, col.wallBeige);
     W.fukesRoof = [];
-    gable(27, 9, 35, 16, 4.5, 2.2, col.roofRed, false, W.fukesRoof);
+    gable(22, 1, 32, 8, 4.5, 2.2, col.roofRed, false, W.fukesRoof);
     for (const r of W.fukesRoof) { r.key = 'fukesRoof'; W.dyn.push(r); }
-    box(26.9, 0, 11, 27, 3, 14, C('#4a4a4a'));
-    // Fukesův sklad dřeva jižně od dílny
+    box(21.9, 0, 3, 22, 3, 6, C('#4a4a4a'));
     for (let r = 0; r < 3; r++) for (let i = 0; i < 6 - r; i++)
-      B.add('cyl', M4.chain(M4.T(28.5 + i * 0.9 + r * 0.45, 0.4 + r * 0.75, 20), M4.RX(Math.PI / 2), M4.S(0.85, 4.5, 0.85)), C('#8a5f36'));
-    W.colliders.push({ x0: 28, z0: 17.6, x1: 34.2, z1: 22.4 });
-    box(24.6, 0, 19.4, 26.4, 0.9, 20.6, C('#7a5a38'));            // špalek na řezání
-    box(23.2, 0, 23, 24.2, 1.6, 24.2, C('#d9c27a'));               // cedule „DŘEVO – AKCE“
-    label('Vyjebanec Fukes', 31, 8.5, 12.5, 'tenant', 'fukes');
-    W.stations.push({ id: 'drevo', x: 25.5, z: 21.6, r: 2.4 });
-    W.fukesFire = { x: 31, z: 12.5 };
+      B.add('cyl', M4.chain(M4.T(25.5 + i * 0.9 + r * 0.45, 0.4 + r * 0.75, 13), M4.RX(Math.PI / 2), M4.S(0.85, 4.5, 0.85)), C('#8a5f36'));
+    W.colliders.push({ x0: 25, z0: 10.6, x1: 31.2, z1: 15.4 });
+    box(22, 0, 12.4, 23.8, 0.9, 13.6, C('#7a5a38'));             // špalek na řezání
+    box(22.4, 0, 17, 23.4, 1.6, 18.2, C('#d9c27a'));             // cedule „DŘEVO – AKCE“
+    label('Vyjebanec Fukes', 27, 8.5, 4.5, 'tenant', 'fukes');
+    W.stations.push({ id: 'drevo', x: 23, z: 15, r: 2.4 });
+    W.fukesFire = { x: 27, z: 4.5 };
 
     // 10) Svaťa
-    solid(-6, 11, 14, 21, 5, C('#d6d0c2'));
-    box(-6.2, 5, 10.8, 14.2, 5.3, 21.2, col.roofFlat);
-    windows(-6, 11, 14, 21, 1, 4.5, 1, 's');
+    solid(-4, 10, 18, 20, 5, C('#d6d0c2'));
+    box(-4.2, 5, 9.8, 18.2, 5.3, 20.2, col.roofFlat);
+    windows(-4, 10, 18, 20, 1, 4.5, 1, 's');
     const vanTop = car(0, 0, 0, C('#e9e9e9'), []); // dodávka na střeše – Svaťova logika
-    for (const p of vanTop) B.add(p.geo, M4.mul(M4.chain(M4.T(2, 5.3, 16), M4.RY(Math.PI / 2)), p.m), p.col);
-    label('Svaťa', 4, 9, 16, 'tenant', 'svata');
-    W.stations.push({ id: 'svata', x: 4, z: 22.6, r: 2.4 });
+    for (const p of vanTop) B.add(p.geo, M4.mul(M4.chain(M4.T(7, 5.3, 15), M4.RY(Math.PI / 2)), p.m), p.col);
+    label('Svaťa', 7, 9, 15, 'tenant', 'svata');
+    W.stations.push({ id: 'svata', x: 7, z: 21.6, r: 2.4 });
 
     // 11) Laďo Mahdal – domek (dřevo na dvoře je jen na koukání, Laďo je v pohodě)
     house(-37, 13, -29, 21, C('#e0d6c0'), col.roofRed);
@@ -276,25 +270,18 @@
     W.stations.push({ id: 'benzinka', x: 1, z: 42.5, r: 2.6 });
 
     // Zaparkovaná auta v areálu
-    car(-13.5, 8, 0, C('#c9c9c9')); car(9, 23, Math.PI / 2, C('#d9b21c')); car(-14, 22, Math.PI / 2, C('#8a1f1f'));
-    car(34, 0, 0, C('#efefef')); car(-38, 23, Math.PI / 2, C('#3a3a3a'));
+    car(-13.5, 8, 0, C('#c9c9c9')); car(-14, 22, Math.PI / 2, C('#8a1f1f')); car(-38, 23, Math.PI / 2, C('#3a3a3a')); car(10, -10, 0.3, C('#efefef'));
 
     // Celá vesnice Strání podle leteckého snímku
     buildVillage();
 
-    // Lampy
-    for (const [x, z] of [[-20, 27], [0, 27], [20, 27], [40, 27], [-40, 27], [12, 37.5], [30, 4], [-12, -14], [4, 8], [-36, -20]]) lamp(x, z);
+    // Lampy v areálu
+    for (const [x, z] of [[-20, 27], [0, 27], [20, 27], [-40, 27], [12, 37.5], [19.5, 4], [-12, -14], [3, 8], [-36, -20], [13, -16]]) lamp(x, z);
+    for (const [x, z] of [[-14, 24], [-28, 24], [-44, 15], [-44, 5], [-14, -18]]) tree(x, z, 0.8);
 
-    // Stromy – les na severu, pás na západě, aleje
-    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 120; i++) { const x = -60 + rnd() * 130, z = -50 - rnd() * 16; tree(x, z, 0.9 + rnd() * .5); }
-    for (let i = 0; i < 60; i++) { const x = -50 - rnd() * 14, z = -46 + rnd() * 70; tree(x, z, 0.9 + rnd() * .5); }
-    for (const [x, z] of [[-14, 24], [-28, 24], [-44, 15], [-44, 5], [7, 6], [12, 4], [-14, -18]]) tree(x, z, 0.8);
-
-    W.spots.push({ id: 'rg', x: 24.5, z: -3.5, r: 8 }, { id: 'zdena', x: 14.5, z: -23, r: 7 }, { id: 'bagry', x: -31, z: -31, r: 12 },
-      { id: 'lopuch', x: 4, z: -3, r: 6 }, { id: 'svata', x: 4, z: 21, r: 6 }, { id: 'lado', x: -27, z: 22, r: 8 }, { id: 'fukes', x: 28, z: 17, r: 8 },
+    W.spots.push({ id: 'rg', x: 25.5, z: -9.5, r: 8 }, { id: 'zdena', x: 15.5, z: -26, r: 7 }, { id: 'bagry', x: -31, z: -31, r: 12 },
+      { id: 'lopuch', x: 4, z: -3, r: 6 }, { id: 'svata', x: 7, z: 15, r: 8 }, { id: 'lado', x: -27, z: 22, r: 8 }, { id: 'fukes', x: 26, z: 9, r: 7 },
       { id: 'benzinka', x: 10, z: 46, r: 10 });
-    W.forestsM = FORESTS.map(([px, py, rx, ry]) => { const [x, z] = PX(px, py); return { x, z, ex: rx * 0.67, ez: ry * 0.67 }; });
     W.staticMesh = B.build();
     B = null;
 
@@ -305,156 +292,53 @@
 
 
   // ================= VESNICE STRÁNÍ =================
-  // Převod z pixelů leteckého snímku (1692×929) na metry ve hře. Areál Chronozóny je kotva: silnice pod ním = z 32.5.
-  // Měřítko ~0,67 m/px je odhad z velikosti areálu na snímku, ne geodetické měření.
-  const PX = (px, py) => [(px - 440) * 0.67, (py - 400) * 0.67 + 32.5];
-  const ROADS = [
-    { w: 8, main: true, pts: [PX(0, 605), PX(150, 555), PX(270, 505), [-90, 55], [-62, 32.5], [52, 32.5], PX(560, 395), PX(700, 420), PX(850, 460), PX(1000, 490), PX(1150, 520), PX(1300, 545), PX(1450, 540), PX(1550, 500), PX(1692, 455)] },
-    { w: 6, pts: [PX(330, 500), PX(480, 480), PX(650, 445), PX(720, 430)] },
-    { w: 6, pts: [PX(90, 690), PX(250, 640), PX(400, 630), PX(560, 575), PX(700, 565), PX(800, 600)] },
-    { w: 6, pts: [PX(700, 420), PX(720, 340), PX(740, 260), PX(775, 140)] },
-    { w: 6, pts: [PX(1590, 540), PX(1610, 700), PX(1630, 800), PX(1640, 900)] },
-    { w: 6, pts: [PX(95, 525), PX(110, 440), PX(265, 395), [-90, 55]] },
-    { w: 5, pts: [PX(1340, 545), PX(1360, 470), PX(1500, 440)] },
-    { w: 5, pts: [PX(990, 490), PX(1010, 450), PX(1130, 470)] },
-  ];
-  const FORESTS = [ // elipsy lesů ze snímku [px, py, rx, ry]
-    [1160, 210, 95, 170], [1420, 170, 75, 150], [1610, 300, 80, 260], [1620, 760, 70, 160], [770, 735, 75, 50],
-    [975, 800, 75, 120], [400, 760, 45, 150], [880, 60, 110, 45], [1290, 720, 30, 50], [25, 420, 30, 180],
-    [600, 680, 25, 60], [1500, 690, 40, 60],
-  ];
-  const FIELDS = [ // obdélníky polí [px0, py0, px1, py1, barva]
-    [0, 0, 130, 210, '#8a6a48'], [130, 20, 380, 330, '#7d6346'], [0, 250, 70, 360, '#8a6a48'], [450, 0, 660, 250, '#6f9a3f'],
-    [820, 60, 1090, 440, '#77a145'], [1200, 120, 1390, 460, '#6f9a3f'], [430, 700, 700, 929, '#6a9640'],
-    [1050, 600, 1450, 840, '#74a044'], [0, 700, 300, 929, '#6f9a3f'],
-  ];
-  const LANDMARKS = [ // vymyšlené body zájmu pro hru (na snímku nejsou popsané)
-    { id: 'hospoda', name: 'Hospoda U Zlatého bagru', p: PX(705, 455), col: '#c9b28a' },
-    { id: 'vecerka', name: 'Večerka u Vietnamce', p: PX(1000, 520), col: '#d8d0c0' },
-    { id: 'hriste', name: 'Fotbalové hřiště', p: PX(560, 700), pitch: true },
-    { id: 'kaplicka', name: 'Kaplička', p: PX(1150, 495), chapel: true },
-    { id: 'obecni', name: 'Obecní úřad', p: PX(850, 435), col: '#e8e2cf' },
-  ];
-  W.villageRoads = ROADS;
-
-  function segDist(x, z, a, b) {
-    const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1;
-    const t = CZ.clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l2, 0, 1);
-    return Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t));
-  }
-  function nearRoad(x, z) {
-    let d = 1e9;
-    for (const r of ROADS) for (let i = 0; i < r.pts.length - 1; i++) d = Math.min(d, segDist(x, z, r.pts[i], r.pts[i + 1]) - r.w / 2);
-    return d;
-  }
-  W.nearRoad = nearRoad;
+  // Letecký snímek (1692×929 px) leží jako textura terénu. Domy a stromy stojí přesně tam, kde jsou na snímku
+  // (data z js/villageData.js, vytažená ze snímku podle barev střech a lesa). Měřítko ~0,67 m/px je odhad
+  // z velikosti areálu na snímku; kotva = areál Chronozóny (silnice pod ním z = 32,5).
+  const MPP = 0.67;
+  const PX = (px, py) => [(px - 442) * MPP - 5, (py - 412) * MPP + 32.5];
+  W.PX = PX;
+  W.texRect = [PX(0, 0)[0], PX(0, 0)[1], 1692 * MPP, 929 * MPP];
   const inCompound = (x, z, m = 0) => x > -52 - m && x < 40 + m && z > -52 - m && z < 28 + m;
   const inStation = (x, z) => x > -10 && x < 30 && z > 36 && z < 58;
 
-  function rbox(cx, cy, cz, ang, sx, sy, sz, c) { B.add('box', M4.chain(M4.T(cx, cy, cz), M4.RY(ang), M4.S(sx, sy, sz)), c); }
-  function rcollide(cx, cz, ang, sx, sz) {
-    const c = Math.abs(Math.cos(ang)), s = Math.abs(Math.sin(ang));
-    const hx = (sx * c + sz * s) / 2 * 0.92, hz = (sx * s + sz * c) / 2 * 0.92;
-    W.colliders.push({ x0: cx - hx, z0: cz - hz, x1: cx + hx, z1: cz + hz });
-  }
-  function vhouse(cx, cz, ang, w, d, wallC, roofC) {
-    // w = hloubka od silnice (lokální X), d = šířka do ulice; štít do ulice jako na snímku
-    rbox(cx, 1.7, cz, ang, w, 3.4, d, wallC);
-    B.add('prism', M4.chain(M4.T(cx, 3.4 + 1.2, cz), M4.RY(ang), M4.S(w + 0.8, 2.4, d + 0.8)), roofC);
-    rcollide(cx, cz, ang, w, d);
-  }
-  function ftree(x, z, s) { // levnější strom do lesů
-    const h = (4 + Math.random() * 3) * s;
-    B.add('box', M4.chain(M4.T(x, h * 0.3, z), M4.S(0.5 * s, h * 0.6, 0.5 * s)), col.trunk);
-    B.add('blob', M4.chain(M4.T(x, h, z), M4.RY(Math.random() * 6), M4.S(5 * s, 4.6 * s, 5 * s)), CZ.pick([col.leaf, col.leaf2, col.leaf3]));
-    W.trees.push({ x, z });
-  }
-
   function buildVillage() {
-    let seed = 1234; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    // pole
-    for (const [a, b, c, d, cc] of FIELDS) {
-      const p0 = PX(a, b), p1 = PX(c, d);
-      if (inCompound((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, 30)) continue;
-      ground(p0[0], p0[1], p1[0], p1[1], 0.015, C(cc));
-    }
-    // silnice: pruhy podél úseků + kolečka v ohybech
-    for (const r of ROADS) {
-      for (let i = 0; i < r.pts.length - 1; i++) {
-        const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
-        B.add('plane', M4.chain(M4.T((ax + bx) / 2, 0.08, (az + bz) / 2), M4.RY(Math.atan2(dx, dz)), M4.S(r.w, 1, len)), col.road);
-      }
-      for (const [x, z] of r.pts) B.add('cyl', M4.chain(M4.T(x, 0.06, z), M4.S(r.w, 0.04, r.w)), col.road);
-    }
-    // nejdřív místa pro body zájmu, ať do nich nestavíme domy
-    for (const L of LANDMARKS) { let [x, z] = L.p; for (let k = 0; k < 20 && nearRoad(x, z) < (L.pitch ? 24 : 9); k++) z -= 2; L.x = x; L.z = z; L.rr = L.pitch ? 40 : 14; }
-    const onLandmark = (x, z) => LANDMARKS.some(L => Math.hypot(L.x - x, L.z - z) < L.rr);
-    // domy podél silnic, za nimi dlouhé zahrady (typické pro Strání)
-    const houses = [];
+    const D = window.CZ_VILLAGE;
+    let seed = 99; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const wallCols = ['#e7dcc6', '#ddd2bc', '#efe7d6', '#d9cdb3', '#e9e0cf', '#cfc6b4'].map(C), roofCols = ['#b5502e', '#c0613a', '#a84a2a', '#9c4b33', '#c46a3f'].map(C);
-    const gardenCols = ['#5d8c37', '#6a9a3e', '#578333', '#71a043'].map(C);
-    for (const r of ROADS) {
-      for (let i = 0; i < r.pts.length - 1; i++) {
-        const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
-        const ux = dx / len, uz = dz / len, ang = Math.atan2(dx, dz);
-        for (let t = 6; t < len - 4; t += 10.5 + rnd() * 3) {
-          for (const side of [-1, 1]) {
-            if (rnd() < 0.12) continue; // proluky
-            const off = r.w / 2 + 6.5 + rnd() * 2.5;
-            const nx = uz * side, nz = -ux * side;
-            const cx = ax + ux * t + nx * off, cz = az + uz * t + nz * off;
-            if (inCompound(cx, cz, 6) || inStation(cx, cz) || onLandmark(cx, cz)) continue;
-            if (nearRoad(cx, cz) < 4.5) continue;
-            if (houses.some(h => Math.hypot(h[0] - cx, h[1] - cz) < 9)) continue;
-            houses.push([cx, cz]);
-            vhouse(cx, cz, ang, 9 + rnd() * 3, 6.5 + rnd() * 1.5, CZ.pick(wallCols), CZ.pick(roofCols));
-            // zahrada
-            const gl = 22 + rnd() * 14, gx = cx + nx * (gl / 2 + 5), gz = cz + nz * (gl / 2 + 5);
-            if (!inCompound(gx, gz, 4) && nearRoad(gx, gz) > 0 && !onLandmark(gx, gz)) {
-              B.add('plane', M4.chain(M4.T(gx, 0.02 + (houses.length % 7) * 0.002, gz), M4.RY(ang), M4.S(gl, 1, 7.5)), CZ.pick(gardenCols));
-              if (rnd() < 0.55) { const k = rnd() * 0.8 - 0.4; tree(gx + nx * gl * k, gz + nz * gl * k, 0.55 + rnd() * 0.25); }
-            }
-          }
-        }
-      }
+    // domy ze snímku
+    let n = 0;
+    for (const [px, py, a, L, Wd] of D.houses) {
+      const [cx, cz] = PX(px, py);
+      if (inCompound(cx, cz, 2) || inStation(cx, cz)) continue;
+      const Lm = CZ.clamp(L * MPP * 0.85, 5, 20), Wm = CZ.clamp(Wd * MPP * 0.85, 4.5, 12), h = Lm > 16 ? 4.2 : 3.2;
+      B.add('box', M4.chain(M4.T(cx, h / 2, cz), M4.RY(a), M4.S(Wm, h, Lm)), CZ.pick(wallCols));
+      B.add('prism', M4.chain(M4.T(cx, h + 1.1, cz), M4.RY(a + Math.PI / 2), M4.S(Lm + 0.6, 2.2, Wm + 0.6)), CZ.pick(roofCols));
+      const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+      const hx = (Wm * c + Lm * s) / 2 * 0.85, hz = (Wm * s + Lm * c) / 2 * 0.85;
+      W.colliders.push({ x0: cx - hx, z0: cz - hz, x1: cx + hx, z1: cz + hz });
+      n++;
     }
-    W.houseCount = houses.length;
-    // lampy podél hlavní silnice
-    const main = ROADS[0].pts;
+    W.houseCount = n;
+    // stromy ze snímku (les), levná varianta: koruna + kmínek
+    for (const [px, py] of D.trees) {
+      const [x0, z0] = PX(px, py), x = x0 + (rnd() - .5) * 3, z = z0 + (rnd() - .5) * 3;
+      if (inCompound(x, z, 3) || inStation(x, z)) continue;
+      const s = 0.85 + rnd() * 0.45, h = 4.2 * s;
+      B.add('box', M4.chain(M4.T(x, h * 0.3, z), M4.S(0.45 * s, h * 0.6, 0.45 * s)), col.trunk);
+      B.add('blob', M4.chain(M4.T(x, h, z), M4.RY(rnd() * 6), M4.S(5.2 * s, 4.6 * s, 5.2 * s)), CZ.pick([col.leaf, col.leaf2, col.leaf3]));
+      W.trees.push({ x, z, forest: true });
+    }
+    // silnice: lomené čáry ze snímku (auty a lampami); úsek u areálu narovnaný na silnici před Chronozónou
+    const roads = D.roads.map(r => r.map(([px, py]) => PX(px, py)));
+    const main = roads[0].filter(([x]) => x < -75 || x > 75);
+    const iw = main.findIndex(([x]) => x > 75);
+    main.splice(iw, 0, [-70, 38], [-62, 32.5], [52, 32.5], [66, 28]);
+    roads[0] = main;
+    W.villageRoads = roads.map(pts => ({ pts }));
     for (let i = 0; i < main.length - 1; i++) {
       const [ax, az] = main[i], [bx, bz] = main[i + 1], len = Math.hypot(bx - ax, bz - az);
-      for (let t = 20; t < len; t += 45) { const k = t / len; const x = ax + (bx - ax) * k, z = az + (bz - az) * k; if (!inCompound(x, z, 2)) lamp(x + 5, z + 5); }
-    }
-    // lesy
-    for (const [px, py, rx, ry] of FORESTS) {
-      const [cx, cz] = PX(px, py), ex = rx * 0.67, ez = ry * 0.67;
-      const n = Math.min(240, Math.round(Math.PI * ex * ez / 130));
-      for (let i = 0; i < n; i++) {
-        const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd());
-        const x = cx + Math.cos(a) * ex * rr, z = cz + Math.sin(a) * ez * rr;
-        if (nearRoad(x, z) < 3 || inCompound(x, z, 4) || onLandmark(x, z)) continue;
-        ftree(x, z, 0.85 + rnd() * 0.5);
-      }
-    }
-    // body zájmu
-    for (const L of LANDMARKS) {
-      const x = L.x, z = L.z;
-      if (L.pitch) {
-        ground(x - 30, z - 20, x + 30, z + 20, 0.05, C('#4f9a3a'));
-        for (const [a, b, c, d] of [[-30, -20, 30, -19.7], [-30, 19.7, 30, 20], [-30, -20, -29.7, 20], [29.7, -20, 30, 20], [-0.15, -20, 0.15, 20]]) ground(x + a, z + b, x + c, z + d, 0.06, col.line);
-        for (const sx of [-1, 1]) { box(x + sx * 30 - .1, 0, z - 3.6, x + sx * 30 + .1, 2.4, z - 3.4, col.line); box(x + sx * 30 - .1, 0, z + 3.4, x + sx * 30 + .1, 2.4, z + 3.6, col.line); box(x + sx * 30 - .1, 2.3, z - 3.6, x + sx * 30 + .1, 2.5, z + 3.6, col.line); }
-      } else if (L.chapel) {
-        solid(x - 3, z - 4, x + 3, z + 4, 5, C('#f1ece0'));
-        gable(x - 3, z - 4, x + 3, z + 4, 5, 2.5, C('#7a4a2a'), true);
-        box(x - 1.2, 5, z - 5.5, x + 1.2, 10, z - 3.1, C('#f1ece0'));
-        B.add('pyramid', M4.chain(M4.T(x, 11.5, z - 4.3), M4.RY(Math.PI / 4), M4.S(3.4, 3, 3.4)), C('#3f5f4a'));
-      } else {
-        solid(x - 7, z - 5, x + 7, z + 5, 4.2, C(L.col));
-        gable(x - 7, z - 5, x + 7, z + 5, 4.2, 2.6, col.roofRed, false);
-        windows(x - 7, z - 5, x + 7, z + 5, 0.8, 3.6, 1, 's');
-      }
-      label(L.name, x, L.pitch ? 4 : 9, z, 'tenant place', L.id);
-      W.spots.push({ id: L.id, name: L.name, x, z, r: L.pitch ? 32 : 14 });
+      for (let t = 20; t < len; t += 45) { const k = t / len, x = ax + (bx - ax) * k, z = az + (bz - az) * k; if (!inCompound(x, z, 8)) lamp(x + 6, z + 6); }
     }
   }
 

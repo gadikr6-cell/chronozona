@@ -108,8 +108,11 @@ varying vec3 vCol; varying vec3 vNor; varying vec3 vWP;
 uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uAmb; uniform vec3 uFogCol; uniform vec3 uCam;
 uniform float uFogNear; uniform float uFogFar; uniform float uAlpha; uniform vec3 uEmit;
 uniform vec4 uPL[6]; uniform vec3 uPLC[6];
+uniform sampler2D uTex; uniform float uUseTex; uniform vec4 uTexR;
 void main(){
   vec3 n = normalize(vNor);
+  vec3 base = vCol;
+  if (uUseTex > 0.5) base = texture2D(uTex, (vWP.xz - uTexR.xy) / uTexR.zw).rgb * 0.92;
   float d = max(dot(n, uSun), 0.0);
   vec3 light = uAmb + uSunCol * d;
   for (int i = 0; i < 6; i++) {
@@ -117,7 +120,7 @@ void main(){
     if (r > 0.0) { float dist = length(L); float k = clamp(1.0 - dist / r, 0.0, 1.0);
       light += uPLC[i] * k * k * (0.35 + 0.65 * max(dot(n, L / max(dist, 0.001)), 0.0)); }
   }
-  vec3 c = vCol * light + uEmit;
+  vec3 c = base * light + uEmit;
   float f = clamp((distance(vWP, uCam) - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
   gl_FragColor = vec4(mix(c, uFogCol, f), uAlpha);
 }`;
@@ -142,7 +145,7 @@ void main(){
       gl.linkProgram(p);
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
       this.prog = p; gl.useProgram(p);
-      for (const n of ['uVP', 'uM', 'uTint', 'uSun', 'uSunCol', 'uAmb', 'uFogCol', 'uCam', 'uFogNear', 'uFogFar', 'uAlpha', 'uEmit', 'uPL', 'uPLC'])
+      for (const n of ['uVP', 'uM', 'uTint', 'uSun', 'uSunCol', 'uAmb', 'uFogCol', 'uCam', 'uFogNear', 'uFogFar', 'uAlpha', 'uEmit', 'uPL', 'uPLC', 'uTex', 'uUseTex', 'uTexR'])
         this.loc[n] = gl.getUniformLocation(p, n);
       gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -176,8 +179,26 @@ void main(){
       gl.uniform4fv(L.uPL, pl); gl.uniform3fv(L.uPLC, plc);
       this.vp = vp;
     },
-    draw(mesh, m, tint, emit, alpha) {
+    // obrázek -> textura (NPOT: bez mipmap, clamp)
+    loadTexture(img) {
+      const gl = this.gl, t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return t;
+    },
+    // plocha s texturou namapovanou podle světových souřadnic: rect = [x0, z0, šířka, hloubka]
+    drawTextured(mesh, m, tex, rect) {
       const gl = this.gl, L = this.loc;
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.uniform1i(L.uTex, 0); gl.uniform1f(L.uUseTex, 1); gl.uniform4fv(L.uTexR, rect);
+      this.draw(mesh, m, null, null, 1, true);
+      gl.uniform1f(L.uUseTex, 0);
+    },
+    draw(mesh, m, tint, emit, alpha, keepTex) {
+      const gl = this.gl, L = this.loc;
+      if (!keepTex) gl.uniform1f(L.uUseTex, 0);
       if (typeof mesh === 'string') mesh = this.meshes[mesh];
       gl.uniformMatrix4fv(L.uM, false, m);
       gl.uniform3fv(L.uTint, tint || [1, 1, 1]); gl.uniform3fv(L.uEmit, emit || [0, 0, 0]);
