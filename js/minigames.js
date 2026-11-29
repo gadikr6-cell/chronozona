@@ -156,8 +156,8 @@
 
   // ---- 1) SVAŘOVÁNÍ u Fukese ----
   GAMES.weld = (o) => ({
-    title: '🔥 Svařování u Fukese',
-    intro: '<p>Fukes potřebuje svařit rám přívěsu. Sám by ho zase zapálil.</p><p><b>Drž tlačítko</b> (nebo mezerník / prst na obraze) = hořák přitápí. Pusť = chladne.</p><p>Drž ručičku teploty v <b style="color:#5f5">zeleném pásmu</b>. Moc horko = propálíš, moc studeno = studený spoj.</p>',
+    title: '🔥 Svařování v RG studiu',
+    intro: '<p>Zákazník přivezl do RG studia rozlomený rám čtyřkolky. Chce to do večera, než začne party.</p><p><b>Drž tlačítko</b> (nebo mezerník / prst na obraze) = hořák přitápí. Pusť = chladne.</p><p>Drž ručičku teploty v <b style="color:#5f5">zeleném pásmu</b>. Moc horko = propálíš, moc studeno = studený spoj.</p>',
     buttons: [{ id: 'hold', label: '🔥 DRŽ HOŘÁK', cls: 'wide hot' }], keys: { ' ': 'hold', 'e': 'hold' }, canvasHold: true,
     dur: 12, h: 0.35, c: 0.5, hold: false, good: 0, bead: [], sparks: [],
     down(g) { g.hold = true; }, up(g) { g.hold = false; },
@@ -191,7 +191,7 @@
     },
     result(g) {
       const q = g.good / g.dur; const pay = Math.round((700 + 2600 * q) * (o.weldBonus ? 1.3 : 1) / 10) * 10;
-      const text = q > .8 ? 'Krásnej svár. Fukes se rozbrečel a řekl, že takhle to neumí ani on.' : q > .5 ? 'Drží to. Asi. Fukes říká, že lepší než jeho.' : 'Jako by svařoval Fukes osobně. Přívěs se rozpadl už na dvoře.';
+      const text = q > .8 ? 'Krásnej svár. Zákazník fotí rám na Instagram a označuje RG studio.' : q > .5 ? 'Drží to. Asi. Zákazník zaplatil a rychle odjel.' : 'Rám se rozpadl už na dvoře. Zákazník zaplatil aspoň za snahu a za pivo.';
       return { pay, score: q, text };
     },
   });
@@ -302,11 +302,12 @@
   });
 
   // ---- 4) ŘEZÁNÍ DŘEVA u Laďa ----
-  GAMES.saw = () => {
-    const f = CZ.rand(0.8, 1.4), price = Math.round(380 * f / 10) * 10;
+  GAMES.saw = (o) => {
+    const f = CZ.rand(0.8, 1.4), price = Math.round(380 * f / 10) * 10, fukes = o.buyer !== 'Laďo';
     return {
-      title: '🪚 Řezání dřeva u Laďa Mahdala',
-      intro: '<p>Laďo: <i>„Nařež mi pár špalků. V pohodě.“</i></p><p>Dnes vykupuje za <b>' + price + ' Kč</b> za špalek.</p><p>Střídej <b>◀ TAM</b> a <b>ZPĚT ▶</b> (šipky / A-D). Dvakrát stejně = pila se zasekne.</p>',
+      title: fukes ? '🪚 Řezání dřeva pro Fukese' : '🪚 Řezání dřeva pro Laďa',
+      intro: (fukes ? '<p>Fukes: <i>„Nařež mi pár špalků, zaplatím férově. Čestný dřevařský.“</i></p><p>Slibuje <b>' + price + ' Kč</b> za špalek. Slibuje.</p>'
+        : '<p>Laďo převzal Fukesův sklad: <i>„Nařež mi pár špalků. V pohodě.“</i></p><p>Vykupuje za <b>' + price + ' Kč</b> za špalek.</p>') + '<p>Střídej <b>◀ TAM</b> a <b>ZPĚT ▶</b> (šipky / A-D). Dvakrát stejně = pila se zasekne.</p>',
       buttons: [{ id: 'L', label: '◀ TAM', cls: 'half' }, { id: 'R', label: 'ZPĚT ▶', cls: 'half' }], keys: { ArrowLeft: 'L', ArrowRight: 'R', a: 'L', d: 'R' },
       dur: 20, prog: 0, logs: 0, last: null, jam: 0, sawX: 0, dust: [],
       down(g, id) {
@@ -337,9 +338,14 @@
         hud(ctx, 'Špalky: ' + g.logs + ' × ' + price + ' Kč', '⏱ ' + Math.max(0, g.dur - g.t).toFixed(1) + ' s');
       },
       result(g) {
-        const pay = g.logs * price;
-        const text = g.logs >= 8 ? 'Laďo: „V pohodě. Fakt v pohodě.“ To je od něj nejvyšší pochvala.' : g.logs >= 4 ? 'Laďo kývl. V pohodě.' : 'Laďo se podíval na pár špalků a řekl: „V pohodě.“ Ale nebylo to v pohodě.';
-        return { pay, score: g.logs / 10, text };
+        const full = g.logs * price;
+        if (fukes && o.cheat && full > 0) {
+          const cut = Math.round(full * CZ.rand(0.2, 0.45) / 10) * 10;
+          const why = CZ.pick(['špalky jsou prý mokrý', 'jeho metr říká, že jsou krátký', 'prý mu „zvedli cenu benzínu“', 'prý jsi řezal „moc nahlas“']);
+          return { pay: full - cut, cheated: cut, score: g.logs / 10, text: 'Slíbil ' + CZ.fmt(full) + ', ale ' + why + ', takže strhl <b>' + CZ.fmt(cut) + '</b>. Typický Vyjebanec Fukes.' };
+        }
+        const text = fukes ? 'Fukes zaplatil celou částku. Divně se při tom tvářil. Asi ho bolí zub.' : g.logs >= 8 ? 'Laďo: „V pohodě. Fakt v pohodě.“' : 'Laďo kývl. V pohodě.';
+        return { pay: full, score: g.logs / 10, text };
       },
     };
   };

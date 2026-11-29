@@ -73,6 +73,13 @@ body.touch #joyHint{display:block}
 .lbl.tenant{background:#111d;color:#fff;border:1px solid #fff8;border-radius:7px;padding:3px 9px;font-weight:800;font-style:italic;font-size:14px;box-shadow:0 3px 8px #0008}
 .lbl.tenant.rg{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:#fff}
 .lbl.tenant.shop{background:#c0392b}
+.lbl.tenant.place{background:#1f6f43;font-size:12px}
+#kom{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 64px);width:min(520px,62vw);display:flex;gap:10px;align-items:flex-start;padding:8px 12px;transition:opacity .6s}
+#kom.out{opacity:0}
+.komAv{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#dc2626);display:flex;align-items:center;justify-content:center;font-size:20px}
+.komName{font-size:11px;font-weight:800;color:var(--warn);text-transform:uppercase;letter-spacing:.5px}
+#komText{font-size:14px;line-height:1.35;font-weight:600}
+body.touch #kom{bottom:max(14px,env(safe-area-inset-bottom));width:min(460px,calc(100vw - 260px));min-width:200px}
 .lbl.npc{font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000}
 .lbl.bubble{background:#fff;color:#111;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:600;max-width:230px;white-space:normal;box-shadow:0 4px 12px #0007}
 /* Modály */
@@ -119,7 +126,7 @@ ul.news li.big{font-weight:800}
 .overlay .box{max-width:560px;max-height:100%;overflow:auto;background:#17111f;border:1px solid #ffffff26;padding:16px;border-radius:16px;font-size:15px;line-height:1.45}
 .overlay .big{font-size:36px;font-weight:900;text-align:center}
 @media (max-height:500px){#mg .wrap{width:min(860px,100%,calc((100vh - 128px) * 1.6));gap:5px}.mgbtn{min-height:42px;font-size:15px}.mgbtn .em{font-size:20px}#mg .head .ib{width:34px;height:34px}#mgTitle{font-size:15px}#title .map{display:none}}
-@media (max-width:560px){#tools{flex-direction:column;position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 0px)}#hud .top{justify-content:flex-start;padding-right:56px}#ticker{width:calc(100vw - 70px);left:8px;transform:none}#joyHint{display:none!important}#me img{width:36px;height:36px}.ebar{width:80px}#hudMoney{font-size:15px}.ib{width:38px;height:38px;font-size:17px}#tools{gap:4px}#center{padding:5px 8px}#hudDate{font-size:12px}.heat{width:80px}#ticker{top:calc(max(8px,env(safe-area-inset-top)) + 100px)}body.touch #prompt{top:calc(max(8px,env(safe-area-inset-top)) + 136px)}}
+@media (max-width:560px){body.touch #kom{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 178px);left:8px;transform:none;width:calc(100vw - 72px)}#tools{flex-direction:column;position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 0px)}#hud .top{justify-content:flex-start;padding-right:56px}#ticker{width:calc(100vw - 70px);left:8px;transform:none}#joyHint{display:none!important}#me img{width:36px;height:36px}.ebar{width:80px}#hudMoney{font-size:15px}.ib{width:38px;height:38px;font-size:17px}#tools{gap:4px}#center{padding:5px 8px}#hudDate{font-size:12px}.heat{width:80px}#ticker{top:calc(max(8px,env(safe-area-inset-top)) + 100px)}body.touch #prompt{top:calc(max(8px,env(safe-area-inset-top)) + 136px)}}
 </style>
 </head>
 <body>
@@ -159,12 +166,14 @@ ul.news li.big{font-weight:800}
     <div id="tools">
       <button class="ib" id="btnRank" title="Žebříček">🏆</button>
       <button class="ib" id="btnNews" title="Zprávy">📰</button>
+      <button class="ib" id="btnVoice" title="Hlas komentátora">🎙️</button>
       <button class="ib" id="btnMute" title="Zvuk">🔊</button>
       <button class="ib" id="btnMenu" title="Menu">⏸</button>
     </div>
   </div>
   <div id="ticker"><span id="tickerText"></span></div>
   <div id="prompt" class="panel hidden"></div>
+  <div id="kom" class="panel hidden"><div class="komAv">🎙️</div><div><div class="komName">Komentátor Mirek</div><div id="komText"></div></div></div>
   <div id="joyHint">👈 levý palec = chůze · pravý = kamera</div>
   <div id="actions">
     <button id="btnCam">🎥</button>
@@ -194,6 +203,7 @@ ul.news li.big{font-weight:800}
 <script src="js/world.js"></script>
 <script src="js/game.js"></script>
 <script src="js/minigames.js"></script>
+<script src="js/commentator.js"></script>
 <script src="js/main.js"></script>
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1')

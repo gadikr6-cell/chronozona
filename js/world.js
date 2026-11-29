@@ -10,7 +10,8 @@
     stations: [],    // {id,x,z,r}
     lamps: [],       // {x,y,z}
     trees: [],
-    bounds: { x0: -62, z0: -62, x1: 72, z1: 76 },
+    bounds: { x0: -300, z0: -250, x1: 850, z1: 320 },
+    spots: [],       // místa pro komentátora {id,x,z,r,name}
   };
   let B; // statický batch
 
@@ -113,7 +114,7 @@
     B = new CZ.Batch();
 
     // Terén
-    ground(-260, -260, 260, 260, 0, col.grass);
+    ground(-700, -600, 1200, 700, 0, col.grass);
     for (let i = 0; i < 14; i++) { // pole na severu s brázdami
       ground(-120, -140 + i * 6, 140, -137 + i * 6, 0.02, i % 2 ? col.field : C('#7f9a45'));
     }
@@ -123,10 +124,8 @@
     ground(-44, -14, -32, 10, 0.06, C('#7d6a4c'));         // dřevosklad Laďa
     ground(14, 6, 34, 10, 0.06, col.cobble);               // kostky před RG
     ground(1, -9, 7.5, 3, 0.07, C('#6aa143'));             // Lopuchova zahrádka
-    ground(-200, 28, 200, 37, 0.08, col.road);             // hlavní silnice
-    for (let x = -196; x < 200; x += 6) ground(x, 32.35, x + 3, 32.65, 0.1, col.line);
+    for (let x = -58; x < 50; x += 6) ground(x, 32.35, x + 3, 32.65, 0.1, col.line); // středová čára u areálu
     for (let z = 28.6; z < 36.6; z += 0.9) ground(24, z, 28, z + 0.45, 0.1, col.line); // přechod
-    ground(-200, 56, 200, 62, 0.08, col.road);             // vedlejší silnice
     ground(-4, 37, 24, 56, 0.07, col.asphalt2);            // benzínka
     ground(8, 26.5, 18, 28.2, 0.06, col.asphalt2);          // vjezd do areálu
 
@@ -205,6 +204,9 @@
     box(28, 0.4, 0.5, 31.5, 0.9, 2.2, C('#3b3b3b'));             // motorka (rám)
     B.add('cyl', M4.chain(M4.T(28.3, 0.55, 1.35), M4.RZ(Math.PI / 2), M4.S(1.1, 0.25, 1.1)), C('#1a1a1a'));
     B.add('cyl', M4.chain(M4.T(31.2, 0.55, 1.35), M4.RZ(Math.PI / 2), M4.S(1.1, 0.25, 1.1)), C('#3a8fd6'));
+    box(31.6, 0, 3.4, 32.6, 1.1, 4.6, C('#c0392b')); box(31.7, 1.1, 3.6, 32.5, 1.25, 4.4, C('#333')); // svářečka RG
+    W.colliders.push({ x0: 31.5, z0: 3.3, x1: 32.7, z1: 4.7 });
+    W.stations.push({ id: 'svarovani', x: 30.4, z: 4, r: 2 });
     // studio: cihlová zeď, PC stoly, gauč, DJ pult
     box(16.4, 0, -12.6, 32.6, 5.4, -12.3, C('#8c7f78'));
     for (let r = 0; r < 9; r++) for (let i = 0; i < 12; i++) box(16.6 + i * 1.35 + (r % 2) * .6, .3 + r * .55, -12.32, 17.6 + i * 1.35 + (r % 2) * .6, .7 + r * .55, -12.26, C('#6f6560'));
@@ -230,15 +232,20 @@
     B.add('cyl', M4.chain(M4.T(32.2, 0.5, 7.2), M4.S(0.7, 1, 0.7)), C('#2f7fd0'));
     W.colliders.push({ x0: 14.3, z0: 0.4, x1: 15.7, z1: 4.8 });
 
-    // 9) Vyjebanec Fukes – svářečská dílna (střecha zvlášť kvůli požáru)
+    // 9) Vyjebanec Fukes – dřevo a podvody (střecha zvlášť kvůli požáru)
     solid(27, 9, 35, 16, 4.5, col.wallBeige);
     W.fukesRoof = [];
     gable(27, 9, 35, 16, 4.5, 2.2, col.roofRed, false, W.fukesRoof);
     for (const r of W.fukesRoof) { r.key = 'fukesRoof'; W.dyn.push(r); }
     box(26.9, 0, 11, 27, 3, 14, C('#4a4a4a'));
-    box(24.4, 0, 14.6, 25.4, 1, 15.6, C('#555')); // svářečka
+    // Fukesův sklad dřeva jižně od dílny
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 6 - r; i++)
+      B.add('cyl', M4.chain(M4.T(28.5 + i * 0.9 + r * 0.45, 0.4 + r * 0.75, 20), M4.RX(Math.PI / 2), M4.S(0.85, 4.5, 0.85)), C('#8a5f36'));
+    W.colliders.push({ x0: 28, z0: 17.6, x1: 34.2, z1: 22.4 });
+    box(24.6, 0, 19.4, 26.4, 0.9, 20.6, C('#7a5a38'));            // špalek na řezání
+    box(23.2, 0, 23, 24.2, 1.6, 24.2, C('#d9c27a'));               // cedule „DŘEVO – AKCE“
     label('Vyjebanec Fukes', 31, 8.5, 12.5, 'tenant', 'fukes');
-    W.stations.push({ id: 'svarovani', x: 25.6, z: 12.5, r: 2.4 });
+    W.stations.push({ id: 'drevo', x: 25.5, z: 21.6, r: 2.4 });
     W.fukesFire = { x: 31, z: 12.5 };
 
     // 10) Svaťa
@@ -250,7 +257,7 @@
     label('Svaťa', 4, 9, 16, 'tenant', 'svata');
     W.stations.push({ id: 'svata', x: 4, z: 22.6, r: 2.4 });
 
-    // 11) Laďo Mahdal – domek + dřevosklad
+    // 11) Laďo Mahdal – domek (dřevo na dvoře je jen na koukání, Laďo je v pohodě)
     house(-37, 13, -29, 21, C('#e0d6c0'), col.roofRed);
     house(-25, 13, -17, 21, C('#e8dcc4'), col.roofRed2);
     label('Laďo Mahdal', -21, 8, 17, 'tenant', 'lado');
@@ -259,8 +266,6 @@
     for (let r = 0; r < 2; r++) for (let i = 0; i < 5 - r; i++)
       B.add('cyl', M4.chain(M4.T(-43 + i * 0.9 + r * 0.45, 0.4 + r * 0.75, -1), M4.RX(Math.PI / 2), M4.S(0.85, 4, 0.85)), C('#94683c'));
     W.colliders.push({ x0: -44, z0: -11.6, x1: -37.5, z1: -6.4 }, { x0: -44, z0: -3, x1: -38.6, z1: 1 });
-    box(-36, 0, 3, -34, 0.9, 4, C('#7a5a38'));                    // špalek na řezání
-    W.stations.push({ id: 'drevo', x: -35, z: 5.5, r: 2.4 });
 
     // 12) Benzínka
     for (const x0 of [-2, 16]) { solid(x0, 44, x0 + 6, 52, 3.4, C('#e3e3e3')); gable(x0, 44, x0 + 6, 52, 3.4, 1.6, col.roofDark, true); }
@@ -274,11 +279,8 @@
     car(-13.5, 8, 0, C('#c9c9c9')); car(9, 23, Math.PI / 2, C('#d9b21c')); car(-14, 22, Math.PI / 2, C('#8a1f1f'));
     car(34, 0, 0, C('#efefef')); car(-38, 23, Math.PI / 2, C('#3a3a3a'));
 
-    // Domy jižně od silnice a východně
-    for (let i = 0; i < 9; i++) house(-50 + i * 12, 64, -42 + i * 12, 72, C(i % 2 ? '#e2d5bd' : '#d7cdb8'), i % 3 ? col.roofRed : col.roofRed2);
-    for (let i = 0; i < 4; i++) house(40, -2 + i * 7, 47, 3 + i * 7, C('#e0d4be'), col.roofRed);
-    for (let i = 0; i < 3; i++) house(52, 0 + i * 9, 59, 6 + i * 9, C('#dcd0b9'), col.roofRed2);
-    for (let i = 0; i < 6; i++) ground(38, -40 + i * 6, 62, -36 + i * 6, 0.05, i % 2 ? C('#5a7a33') : C('#6b8a3a')); // zahrádky
+    // Celá vesnice Strání podle leteckého snímku
+    buildVillage();
 
     // Lampy
     for (const [x, z] of [[-20, 27], [0, 27], [20, 27], [40, 27], [-40, 27], [12, 37.5], [30, 4], [-12, -14], [4, 8], [-36, -20]]) lamp(x, z);
@@ -287,10 +289,12 @@
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 120; i++) { const x = -60 + rnd() * 130, z = -50 - rnd() * 16; tree(x, z, 0.9 + rnd() * .5); }
     for (let i = 0; i < 60; i++) { const x = -50 - rnd() * 14, z = -46 + rnd() * 70; tree(x, z, 0.9 + rnd() * .5); }
-    for (let i = 0; i < 18; i++) tree(-56 + i * 7 + rnd() * 2, 39 + rnd() * 2, 0.8);
-    for (let i = 0; i < 14; i++) tree(38 + rnd() * 24, -46 + rnd() * 10, 0.9);
-    for (const [x, z] of [[-14, 24], [-28, 24], [30, 22], [34, 14], [-44, 15], [-44, 5], [7, 6], [12, 4], [-14, -18]]) tree(x, z, 0.8);
+    for (const [x, z] of [[-14, 24], [-28, 24], [-44, 15], [-44, 5], [7, 6], [12, 4], [-14, -18]]) tree(x, z, 0.8);
 
+    W.spots.push({ id: 'rg', x: 24.5, z: -3.5, r: 8 }, { id: 'zdena', x: 14.5, z: -23, r: 7 }, { id: 'bagry', x: -31, z: -31, r: 12 },
+      { id: 'lopuch', x: 4, z: -3, r: 6 }, { id: 'svata', x: 4, z: 21, r: 6 }, { id: 'lado', x: -27, z: 22, r: 8 }, { id: 'fukes', x: 28, z: 17, r: 8 },
+      { id: 'benzinka', x: 10, z: 46, r: 10 });
+    W.forestsM = FORESTS.map(([px, py, rx, ry]) => { const [x, z] = PX(px, py); return { x, z, ex: rx * 0.67, ez: ry * 0.67 }; });
     W.staticMesh = B.build();
     B = null;
 
@@ -298,6 +302,161 @@
     for (const t of W.trees) if (t.x > W.bounds.x0 && t.x < W.bounds.x1 && t.z > W.bounds.z0 && t.z < W.bounds.z1)
       W.colliders.push({ x0: t.x - .4, z0: t.z - .4, x1: t.x + .4, z1: t.z + .4 });
   };
+
+
+  // ================= VESNICE STRÁNÍ =================
+  // Převod z pixelů leteckého snímku (1692×929) na metry ve hře. Areál Chronozóny je kotva: silnice pod ním = z 32.5.
+  // Měřítko ~0,67 m/px je odhad z velikosti areálu na snímku, ne geodetické měření.
+  const PX = (px, py) => [(px - 440) * 0.67, (py - 400) * 0.67 + 32.5];
+  const ROADS = [
+    { w: 8, main: true, pts: [PX(0, 605), PX(150, 555), PX(270, 505), [-90, 55], [-62, 32.5], [52, 32.5], PX(560, 395), PX(700, 420), PX(850, 460), PX(1000, 490), PX(1150, 520), PX(1300, 545), PX(1450, 540), PX(1550, 500), PX(1692, 455)] },
+    { w: 6, pts: [PX(330, 500), PX(480, 480), PX(650, 445), PX(720, 430)] },
+    { w: 6, pts: [PX(90, 690), PX(250, 640), PX(400, 630), PX(560, 575), PX(700, 565), PX(800, 600)] },
+    { w: 6, pts: [PX(700, 420), PX(720, 340), PX(740, 260), PX(775, 140)] },
+    { w: 6, pts: [PX(1590, 540), PX(1610, 700), PX(1630, 800), PX(1640, 900)] },
+    { w: 6, pts: [PX(95, 525), PX(110, 440), PX(265, 395), [-90, 55]] },
+    { w: 5, pts: [PX(1340, 545), PX(1360, 470), PX(1500, 440)] },
+    { w: 5, pts: [PX(990, 490), PX(1010, 450), PX(1130, 470)] },
+  ];
+  const FORESTS = [ // elipsy lesů ze snímku [px, py, rx, ry]
+    [1160, 210, 95, 170], [1420, 170, 75, 150], [1610, 300, 80, 260], [1620, 760, 70, 160], [770, 735, 75, 50],
+    [975, 800, 75, 120], [400, 760, 45, 150], [880, 60, 110, 45], [1290, 720, 30, 50], [25, 420, 30, 180],
+    [600, 680, 25, 60], [1500, 690, 40, 60],
+  ];
+  const FIELDS = [ // obdélníky polí [px0, py0, px1, py1, barva]
+    [0, 0, 130, 210, '#8a6a48'], [130, 20, 380, 330, '#7d6346'], [0, 250, 70, 360, '#8a6a48'], [450, 0, 660, 250, '#6f9a3f'],
+    [820, 60, 1090, 440, '#77a145'], [1200, 120, 1390, 460, '#6f9a3f'], [430, 700, 700, 929, '#6a9640'],
+    [1050, 600, 1450, 840, '#74a044'], [0, 700, 300, 929, '#6f9a3f'],
+  ];
+  const LANDMARKS = [ // vymyšlené body zájmu pro hru (na snímku nejsou popsané)
+    { id: 'hospoda', name: 'Hospoda U Zlatého bagru', p: PX(705, 455), col: '#c9b28a' },
+    { id: 'vecerka', name: 'Večerka u Vietnamce', p: PX(1000, 520), col: '#d8d0c0' },
+    { id: 'hriste', name: 'Fotbalové hřiště', p: PX(560, 700), pitch: true },
+    { id: 'kaplicka', name: 'Kaplička', p: PX(1150, 495), chapel: true },
+    { id: 'obecni', name: 'Obecní úřad', p: PX(850, 435), col: '#e8e2cf' },
+  ];
+  W.villageRoads = ROADS;
+
+  function segDist(x, z, a, b) {
+    const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1;
+    const t = CZ.clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l2, 0, 1);
+    return Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t));
+  }
+  function nearRoad(x, z) {
+    let d = 1e9;
+    for (const r of ROADS) for (let i = 0; i < r.pts.length - 1; i++) d = Math.min(d, segDist(x, z, r.pts[i], r.pts[i + 1]) - r.w / 2);
+    return d;
+  }
+  W.nearRoad = nearRoad;
+  const inCompound = (x, z, m = 0) => x > -52 - m && x < 40 + m && z > -52 - m && z < 28 + m;
+  const inStation = (x, z) => x > -10 && x < 30 && z > 36 && z < 58;
+
+  function rbox(cx, cy, cz, ang, sx, sy, sz, c) { B.add('box', M4.chain(M4.T(cx, cy, cz), M4.RY(ang), M4.S(sx, sy, sz)), c); }
+  function rcollide(cx, cz, ang, sx, sz) {
+    const c = Math.abs(Math.cos(ang)), s = Math.abs(Math.sin(ang));
+    const hx = (sx * c + sz * s) / 2 * 0.92, hz = (sx * s + sz * c) / 2 * 0.92;
+    W.colliders.push({ x0: cx - hx, z0: cz - hz, x1: cx + hx, z1: cz + hz });
+  }
+  function vhouse(cx, cz, ang, w, d, wallC, roofC) {
+    // w = hloubka od silnice (lokální X), d = šířka do ulice; štít do ulice jako na snímku
+    rbox(cx, 1.7, cz, ang, w, 3.4, d, wallC);
+    B.add('prism', M4.chain(M4.T(cx, 3.4 + 1.2, cz), M4.RY(ang), M4.S(w + 0.8, 2.4, d + 0.8)), roofC);
+    rcollide(cx, cz, ang, w, d);
+  }
+  function ftree(x, z, s) { // levnější strom do lesů
+    const h = (4 + Math.random() * 3) * s;
+    B.add('box', M4.chain(M4.T(x, h * 0.3, z), M4.S(0.5 * s, h * 0.6, 0.5 * s)), col.trunk);
+    B.add('blob', M4.chain(M4.T(x, h, z), M4.RY(Math.random() * 6), M4.S(5 * s, 4.6 * s, 5 * s)), CZ.pick([col.leaf, col.leaf2, col.leaf3]));
+    W.trees.push({ x, z });
+  }
+
+  function buildVillage() {
+    let seed = 1234; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    // pole
+    for (const [a, b, c, d, cc] of FIELDS) {
+      const p0 = PX(a, b), p1 = PX(c, d);
+      if (inCompound((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, 30)) continue;
+      ground(p0[0], p0[1], p1[0], p1[1], 0.015, C(cc));
+    }
+    // silnice: pruhy podél úseků + kolečka v ohybech
+    for (const r of ROADS) {
+      for (let i = 0; i < r.pts.length - 1; i++) {
+        const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+        B.add('plane', M4.chain(M4.T((ax + bx) / 2, 0.08, (az + bz) / 2), M4.RY(Math.atan2(dx, dz)), M4.S(r.w, 1, len)), col.road);
+      }
+      for (const [x, z] of r.pts) B.add('cyl', M4.chain(M4.T(x, 0.06, z), M4.S(r.w, 0.04, r.w)), col.road);
+    }
+    // nejdřív místa pro body zájmu, ať do nich nestavíme domy
+    for (const L of LANDMARKS) { let [x, z] = L.p; for (let k = 0; k < 20 && nearRoad(x, z) < (L.pitch ? 24 : 9); k++) z -= 2; L.x = x; L.z = z; L.rr = L.pitch ? 40 : 14; }
+    const onLandmark = (x, z) => LANDMARKS.some(L => Math.hypot(L.x - x, L.z - z) < L.rr);
+    // domy podél silnic, za nimi dlouhé zahrady (typické pro Strání)
+    const houses = [];
+    const wallCols = ['#e7dcc6', '#ddd2bc', '#efe7d6', '#d9cdb3', '#e9e0cf', '#cfc6b4'].map(C), roofCols = ['#b5502e', '#c0613a', '#a84a2a', '#9c4b33', '#c46a3f'].map(C);
+    const gardenCols = ['#5d8c37', '#6a9a3e', '#578333', '#71a043'].map(C);
+    for (const r of ROADS) {
+      for (let i = 0; i < r.pts.length - 1; i++) {
+        const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+        const ux = dx / len, uz = dz / len, ang = Math.atan2(dx, dz);
+        for (let t = 6; t < len - 4; t += 10.5 + rnd() * 3) {
+          for (const side of [-1, 1]) {
+            if (rnd() < 0.12) continue; // proluky
+            const off = r.w / 2 + 6.5 + rnd() * 2.5;
+            const nx = uz * side, nz = -ux * side;
+            const cx = ax + ux * t + nx * off, cz = az + uz * t + nz * off;
+            if (inCompound(cx, cz, 6) || inStation(cx, cz) || onLandmark(cx, cz)) continue;
+            if (nearRoad(cx, cz) < 4.5) continue;
+            if (houses.some(h => Math.hypot(h[0] - cx, h[1] - cz) < 9)) continue;
+            houses.push([cx, cz]);
+            vhouse(cx, cz, ang, 9 + rnd() * 3, 6.5 + rnd() * 1.5, CZ.pick(wallCols), CZ.pick(roofCols));
+            // zahrada
+            const gl = 22 + rnd() * 14, gx = cx + nx * (gl / 2 + 5), gz = cz + nz * (gl / 2 + 5);
+            if (!inCompound(gx, gz, 4) && nearRoad(gx, gz) > 0 && !onLandmark(gx, gz)) {
+              B.add('plane', M4.chain(M4.T(gx, 0.02 + (houses.length % 7) * 0.002, gz), M4.RY(ang), M4.S(gl, 1, 7.5)), CZ.pick(gardenCols));
+              if (rnd() < 0.55) { const k = rnd() * 0.8 - 0.4; tree(gx + nx * gl * k, gz + nz * gl * k, 0.55 + rnd() * 0.25); }
+            }
+          }
+        }
+      }
+    }
+    W.houseCount = houses.length;
+    // lampy podél hlavní silnice
+    const main = ROADS[0].pts;
+    for (let i = 0; i < main.length - 1; i++) {
+      const [ax, az] = main[i], [bx, bz] = main[i + 1], len = Math.hypot(bx - ax, bz - az);
+      for (let t = 20; t < len; t += 45) { const k = t / len; const x = ax + (bx - ax) * k, z = az + (bz - az) * k; if (!inCompound(x, z, 2)) lamp(x + 5, z + 5); }
+    }
+    // lesy
+    for (const [px, py, rx, ry] of FORESTS) {
+      const [cx, cz] = PX(px, py), ex = rx * 0.67, ez = ry * 0.67;
+      const n = Math.min(240, Math.round(Math.PI * ex * ez / 130));
+      for (let i = 0; i < n; i++) {
+        const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd());
+        const x = cx + Math.cos(a) * ex * rr, z = cz + Math.sin(a) * ez * rr;
+        if (nearRoad(x, z) < 3 || inCompound(x, z, 4) || onLandmark(x, z)) continue;
+        ftree(x, z, 0.85 + rnd() * 0.5);
+      }
+    }
+    // body zájmu
+    for (const L of LANDMARKS) {
+      const x = L.x, z = L.z;
+      if (L.pitch) {
+        ground(x - 30, z - 20, x + 30, z + 20, 0.05, C('#4f9a3a'));
+        for (const [a, b, c, d] of [[-30, -20, 30, -19.7], [-30, 19.7, 30, 20], [-30, -20, -29.7, 20], [29.7, -20, 30, 20], [-0.15, -20, 0.15, 20]]) ground(x + a, z + b, x + c, z + d, 0.06, col.line);
+        for (const sx of [-1, 1]) { box(x + sx * 30 - .1, 0, z - 3.6, x + sx * 30 + .1, 2.4, z - 3.4, col.line); box(x + sx * 30 - .1, 0, z + 3.4, x + sx * 30 + .1, 2.4, z + 3.6, col.line); box(x + sx * 30 - .1, 2.3, z - 3.6, x + sx * 30 + .1, 2.5, z + 3.6, col.line); }
+      } else if (L.chapel) {
+        solid(x - 3, z - 4, x + 3, z + 4, 5, C('#f1ece0'));
+        gable(x - 3, z - 4, x + 3, z + 4, 5, 2.5, C('#7a4a2a'), true);
+        box(x - 1.2, 5, z - 5.5, x + 1.2, 10, z - 3.1, C('#f1ece0'));
+        B.add('pyramid', M4.chain(M4.T(x, 11.5, z - 4.3), M4.RY(Math.PI / 4), M4.S(3.4, 3, 3.4)), C('#3f5f4a'));
+      } else {
+        solid(x - 7, z - 5, x + 7, z + 5, 4.2, C(L.col));
+        gable(x - 7, z - 5, x + 7, z + 5, 4.2, 2.6, col.roofRed, false);
+        windows(x - 7, z - 5, x + 7, z + 5, 0.8, 3.6, 1, 's');
+      }
+      label(L.name, x, L.pitch ? 4 : 9, z, 'tenant place', L.id);
+      W.spots.push({ id: L.id, name: L.name, x, z, r: L.pitch ? 32 : 14 });
+    }
+  }
 
   // ---------------- Postavy ----------------
   // spec: {skin, shirt, pants, shoes, hat:'cap'|'helmet'|'mask'|'hair'|'none', hatCol, hair, vest, scale}

@@ -12,7 +12,7 @@
   const isTouch = ('ontouchstart' in window) || matchMedia('(pointer:coarse)').matches;
 
   // ---------- NPC ----------
-  const HOMES = { zdena: [11, -19.5], bagry: [-28, -21], lopuch: [4.2, 2.2], svata: [1.5, 23.2], lado: [-34, 7.5], fukes: [24.6, 11.2] };
+  const HOMES = { zdena: [11, -19.5], bagry: [-28, -21], lopuch: [4.2, 2.2], svata: [1.5, 23.2], lado: [-34, 7.5], fukes: [23.6, 18.5] };
   function spawnNPCs() {
     npcs = [];
     const S = CZ.Game.S;
@@ -125,7 +125,7 @@
     $('#btnMute').addEventListener('click', () => { CZ.Audio.muted = !CZ.Audio.muted; $('#btnMute').textContent = CZ.Audio.muted ? '🔇' : '🔊'; });
   }
   function zoom(f) {
-    if (cam.mode === 'top') cam.distTop = CZ.clamp(cam.distTop * f, 14, 95);
+    if (cam.mode === 'top') cam.distTop = CZ.clamp(cam.distTop * f, 14, 220);
     else cam.distThird = CZ.clamp(cam.distThird * f, 2.5, 14);
   }
   function toggleCam() {
@@ -161,6 +161,45 @@
     return best;
   }
 
+  // ---------- Hlavní silnice (auta) ----------
+  let roadPts = [], roadCum = [], roadLen = 1;
+  function initRoad() {
+    roadPts = W.villageRoads[0].pts; roadCum = [0];
+    for (let i = 1; i < roadPts.length; i++) roadCum.push(roadCum[i - 1] + Math.hypot(roadPts[i][0] - roadPts[i - 1][0], roadPts[i][1] - roadPts[i - 1][1]));
+    roadLen = roadCum[roadCum.length - 1];
+  }
+  function roadAt(s, lane) {
+    let i = 1; while (i < roadCum.length - 1 && roadCum[i] < s) i++;
+    const a = roadPts[i - 1], b = roadPts[i], L = roadCum[i] - roadCum[i - 1] || 1, k = (s - roadCum[i - 1]) / L;
+    const dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L;
+    return { x: a[0] + (b[0] - a[0]) * k + dz * lane, z: a[1] + (b[1] - a[1]) * k - dx * lane, yaw: Math.atan2(dx, dz) };
+  }
+
+  // ---------- Komentátor: kde hráč je a co dělá ----------
+  let komT = 0, idleT = 0, lastSpot = null, lowWarned = false;
+  function komTick(dt, moving) {
+    const S = CZ.Game.S;
+    idleT = moving ? 0 : idleT + dt;
+    if (idleT > 35) { CZ.Kom.line('idle', 1, 60); idleT = 0; }
+    if (S.energy < 30 && S.phase === 'day' && !lowWarned) { lowWarned = CZ.Kom.line('lowEnergy', 2); }
+    if (S.energy >= 30) lowWarned = false;
+    komT -= dt; if (komT > 0) return; komT = 0.5;
+    let spot = null;
+    for (const sp of W.spots) if (Math.hypot(player.x - sp.x, player.z - sp.z) < sp.r) { spot = sp.id; break; }
+    if (!spot) {
+      const dc = Math.hypot(player.x, player.z + 10);
+      if (W.forestsM.some(f => ((player.x - f.x) / f.ex) ** 2 + ((player.z - f.z) / f.ez) ** 2 < 1)) spot = 'forest';
+      else if (dc > 420) spot = 'farAway';
+      else if (dc > 110) spot = 'village';
+    }
+    if (spot && spot !== lastSpot) {
+      let key = spot;
+      if (spot === 'lopuch' && S.tenants.lopuch.status === 'gone') key = 'lopuchGone';
+      if (spot === 'fukes' && S.tenants.fukes.status !== 'ok') key = 'fukesBurned';
+      if (CZ.Kom.line(key, 1, spot === 'village' ? 120 : 90)) lastSpot = spot; // nepovedlo se (komentátor mluví) → zkusí znovu
+    } else if (!spot) lastSpot = null;
+  }
+
   // ---------- Update ----------
   function update(dt) {
     const S = CZ.Game.S;
@@ -176,7 +215,7 @@
         const n = Math.min(1, len); mx /= len; mz /= len;
         const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
         const wx = fx * -mz + rx * mx, wz = fz * -mz + rz * mx;
-        const sp = (k.shift ? 9 : 6) * n;
+        const sp = (k.shift || len > 0.97 && input.joy.id != null ? 10 : 6.5) * n; // plný joystick = běh
         player.x += wx * sp * dt; player.z += wz * sp * dt;
         const ty = Math.atan2(wx, wz); let d = ty - player.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); player.yaw += d * Math.min(1, dt * 12);
         player.walk = Math.min(1, player.walk + dt * 6);
@@ -184,6 +223,7 @@
         if (cam.mode === 'third' && !input.drag) { let dy = (player.yaw + Math.PI) - cam.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); cam.yaw += dy * Math.min(1, dt * 1.6) * Math.abs(mx); }
       } else player.walk = Math.max(0, player.walk - dt * 6);
       nearStation = findStation();
+      komTick(dt, len > 0.08);
     } else nearStation = null;
 
     // NPC
@@ -215,7 +255,7 @@
     }
 
     // Auta na silnici
-    for (const c of roadCars) { c.x += c.v * dt; if (c.x > 160) c.x = -160; if (c.x < -160) c.x = 160; }
+    for (const c of roadCars) { c.s += c.v * dt; if (c.s > roadLen) c.s -= roadLen; if (c.s < 0) c.s += roadLen; const p = roadAt(c.s, c.v > 0 ? 1.9 : -1.9); c.x = p.x; c.z = p.z; c.yaw = p.yaw + (c.v > 0 ? 0 : Math.PI); }
 
     // Oheň u Fukese
     if (S && S.tenants.fukes.status === 'burning') {
@@ -233,7 +273,7 @@
     const R = CZ.R, S = CZ.Game.S;
     R.resize();
     const cs = camState();
-    const proj = M4.persp(cam.mode === 'top' ? 0.85 : 1.05, R.w / R.h, 0.2, 600);
+    const proj = M4.persp(cam.mode === 'top' ? 0.85 : 1.05, R.w / R.h, 0.2, 1400);
     const vp = M4.mul(proj, M4.lookAt(cs.eye, cs.tgt, [0, 1, 0]));
     const env = envFor(night, cs.dist);
     // světla: nejbližší k hráči
@@ -268,7 +308,7 @@
     W.drawExcavator(-24.5, -37, -0.4, t, null, t * 0.5 + 2);
     if (S && S.excavatorGold) R.draw('box', M4.chain(M4.T(-32, 0.05, -30), M4.S(5, 0.02, 6)), [0, 0, 0], [0.4, 0.33, 0.05], 0.35);
     // Auta na silnici
-    for (const c of roadCars) W.drawCar(c.x, c.z, c.v > 0 ? Math.PI / 2 : -Math.PI / 2, c.col);
+    for (const c of roadCars) if (Math.hypot(c.x - player.x, c.z - player.z) < 260) W.drawCar(c.x, c.z, c.yaw, c.col);
     // Postavy
     W.drawCharacter(CZ.LOOKS.rg, player.x, player.z, player.yaw, player.walk, t);
     for (const n of npcs) {
@@ -345,7 +385,7 @@
 
   // ---------- Menu ----------
   const HELP = '<p><b>Cíl:</b> vydržet 6 měsíců v Chronozóně, platit nájem a skončit jako nejbohatší nájemník.</p>' +
-    '<ul><li>Přes den dělej melouchy u sousedů: 🔥 svařování (Fukes), 🔧 opravy (Zdena), 🚜 bagrování (Bagry), 🪚 dřevo (Laďo). Každý stojí energii.</li>' +
+    '<ul><li>Přes den dělej melouchy u sousedů: 🔥 svařování přímo v RG studiu, 🔧 opravy (Zdena), 🚜 bagrování (Bagry), 🪚 dřevo pro Fukese (ošidí tě). Každý stojí energii.</li><li>Celá vesnice Strání je volně k projití – hospoda, hřiště, kaplička, lesy. Plný joystick / Shift = běh. Komentátor Mirek všechno komentuje (🎙️ vypne hlas).</li>' +
     '<li>Večer jdi na 🛋️ gauč v RG studiu → noc. U 🪩 DJ pultu rozjedeš diskotéku – tam jsou velké prachy… a fízlové.</li>' +
     '<li>⛽ Benzínka a 🧊 lednice = energie. ♻️ Svaťa prodává krabice s překvapením. 💻 PC = žebříček a promo.</li>' +
     '<li>Na konci měsíce se platí nájem. Dva měsíce v mínusu = vystěhování.</li></ul>' +
@@ -373,7 +413,7 @@
   function intro() {
     CZ.UI.modal({ title: '🏭 Vítej v Chronozóně', html: '<p>Starý průmyslový areál. Sedm nájemníků. Jeden majitel s bločkem. A nájem, který se platí každý měsíc.</p>' +
       '<table class="rank"><tr><td>RG studio</td><td class="num">10 000</td></tr><tr><td>Zdena servis</td><td class="num">7 000</td></tr><tr><td>Bagry Moravia</td><td class="num">20 000</td></tr><tr><td>Lopuch</td><td class="num">15 000</td></tr><tr><td>Svaťa</td><td class="num">8 000</td></tr><tr><td>Laďo Mahdal</td><td class="num">8 000</td></tr><tr><td>Vyjebanec Fukes</td><td class="num">12 000</td></tr></table>' +
-      '<p>Ty jsi <b>RG studio</b>. Přes den „nahrávací studio“. V noci… diskotéka. A o tom, co se prodává na diskotéce, <b>nikdo nesmí vědět</b>. 🤫</p>' + HELP,
+      '<p>Ty jsi <b>RG studio</b>. Přes den svářečka a „nahrávací studio“. V noci… party. A o tom, co se prodává na diskotéce, <b>nikdo nesmí vědět</b>. 🤫</p>' + HELP,
       buttons: [{ t: 'JDEME NA TO 🔥', cls: 'primary' }] });
   }
 
@@ -384,7 +424,9 @@
     document.body.classList.toggle('touch', isTouch);
     playing = true; CZ.Main.reset();
     night = CZ.Game.S.phase === 'night' ? 1 : 0;
+    CZ.Kom.unlock();
     if (fresh) intro(); else CZ.UI.toast('Vítej zpět v Chronozóně');
+    setTimeout(() => CZ.Kom.line(fresh ? 'start' : 'back', 4), fresh ? 400 : 600);
     CZ.UI.ticker('Vítej v Chronozóně. Nájem se platí na konci měsíce. Majitel nikdy nezapomíná.');
   }
 
@@ -392,7 +434,9 @@
     try { CZ.R.init($('#gl')); }
     catch (e) { $('#titleErr').textContent = 'Tvůj prohlížeč nepodporuje WebGL: ' + e.message; return; }
     W.build(); CZ.MG.init(); setupInput();
-    roadCars = [{ x: -60, z: 30.5, v: 13, col: CZ.hex('#c0392b') }, { x: 40, z: 34.3, v: -11, col: CZ.hex('#ecf0f1') }, { x: 120, z: 30.5, v: 15, col: CZ.hex('#f1c40f') }];
+    initRoad();
+    roadCars = [['#c0392b', 13], ['#ecf0f1', -11], ['#f1c40f', 15], ['#2e86de', -14], ['#7f8c8d', 12], ['#27ae60', -16]].map(([c, v], i) => ({ s: i * roadLen / 6, v, col: CZ.hex(c), x: 0, z: 0, yaw: 0 }));
+    CZ.Kom.init();
     if (CZ.Game.hasSave()) $('#btnContinue').classList.remove('hidden');
     $('#btnNew').addEventListener('click', () => { CZ.Audio.init(); startGame(true); });
     $('#btnContinue').addEventListener('click', () => { CZ.Audio.init(); startGame(false); });

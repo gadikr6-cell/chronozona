@@ -19,3 +19,6 @@
 - `js/game.js` – nájemníci, nájmy, scénář sezóny, události, finále
 - `js/minigames.js` – svařování, oprava auta, bagrování, řezání dřeva, diskotéka; zvuky
 - `js/main.js` – smyčka, ovládání, kamery (shora / 3. osoba), HUD
+- `js/commentator.js` – komentátor Mirek (titulky + český hlas přes Web Speech API)
+
+Vesnice Strání je generovaná podle leteckého snímku (silnice, domy se zahradami, lesy, pole); měřítko je odhad.

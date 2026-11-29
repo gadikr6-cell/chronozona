@@ -9,13 +9,13 @@
 
   // ---------- Nájemníci (nájmy podle zadání) ----------
   const TENANTS = {
-    rg:     { name: 'RG studio',       rent: 10000, money: 12000, biz: 'studio & noční diskotéky' },
+    rg:     { name: 'RG studio',       rent: 10000, money: 12000, biz: 'svařování, studio a noční party' },
     zdena:  { name: 'Zdena servis',    rent: 7000,  money: 15000, biz: 'autoservis' },
     bagry:  { name: 'Bagry Moravia',   rent: 20000, money: 60000, biz: 'zemní práce' },
     lopuch: { name: 'Lopuch',          rent: 15000, money: 9000,  biz: 'bylinková čajovna' },
     svata:  { name: 'Svaťa',           rent: 8000,  money: 14000, biz: 'výkup čehokoliv' },
-    lado:   { name: 'Laďo Mahdal',     rent: 8000,  money: 16000, biz: 'dřevo – řezání a obchod' },
-    fukes:  { name: 'Vyjebanec Fukes', rent: 12000, money: 11000, biz: 'svařování' },
+    lado:   { name: 'Laďo Mahdal',     rent: 8000,  money: 16000, biz: 'v pohodě (čím se živí, nikdo neví)' },
+    fukes:  { name: 'Vyjebanec Fukes', rent: 12000, money: 11000, biz: 'dřevo a podvody' },
   };
   CZ.TENANTS = TENANTS;
 
@@ -28,7 +28,7 @@
     lopuch: { skin: H('#efc7a5'), shirt: H('#4f8a3a'), pants: H('#6b4a2e'), shoes: H('#3b2a1a'), hat: 'cap', hatCol: H('#d8c27a') },
     svata:  { skin: H('#dcae86'), shirt: H('#6b4a2b'), pants: H('#3b4f7a'), shoes: H('#222'), hat: 'hair', hair: H('#1c1c1c'), beard: H('#2a2a2a') },
     lado:   { skin: H('#e2b18a'), shirt: H('#b03030'), pants: H('#3b4f7a'), shoes: H('#4a3220'), hat: 'hair', hair: H('#6a6a6a'), beard: H('#7a7a7a') },
-    fukes:  { skin: H('#d8a882'), shirt: H('#6e6a60'), pants: H('#3d3a34'), shoes: H('#2a2a2a'), hat: 'mask', hatCol: H('#2b2b2b') },
+    fukes:  { skin: H('#d8a882'), shirt: H('#5b6b3a'), pants: H('#3d3a34'), shoes: H('#2a2a2a'), hat: 'cap', hatCol: H('#a8322a'), beard: H('#4a3a2a') },
     majitel:{ skin: H('#eac3a0'), shirt: H('#232323'), pants: H('#232323'), shoes: H('#111'), hat: 'hair', hair: H('#e8e8e8'), scale: 1.05 },
   };
 
@@ -56,6 +56,7 @@
   function addMoney(k, v) { const t = S.tenants[k]; t.money += v; if (v > 0) t.earned += v; else t.wasted -= v; }
   CZ.Game.addMoney = addMoney;
   function news(text, tag) { S.news.unshift({ m: S.month, w: S.week, text, tag: tag || '' }); S.news = S.news.slice(0, 60); CZ.UI.ticker(text); }
+  const kom = (key, prio = 3) => CZ.Kom && CZ.Kom.line(key, prio);
 
   // ---------- UI: modály, toasty ----------
   const UI = CZ.UI = {
@@ -96,35 +97,36 @@
   const SCRIPT = [
     { m: 1, w: 2, run() { news('Lopuch otevřel bylinkovou čajovnu. Za týden prodal dva čaje. Jeden vypil sám.', 'lopuch'); } },
     { m: 1, w: 3, run() { addMoney('bagry', -18000); news('Bagry Moravia koupily bagru LED podsvícení podvozku a reproduktory. −18 000 Kč. „Aby bylo vidět, kdo tu maká.“', 'bagry'); } },
-    { m: 1, w: 4, run() { addMoney('fukes', -3000); news('Fukes svařil plot k vlastní dodávce. Teď jezdí s plotem. −3 000 Kč.', 'fukes'); } },
+    { m: 1, w: 4, run() { addMoney('fukes', -3000); news('Fukes prodal sousedovi „metr“ dřeva. Měl šedesát centimetrů. Soused chce peníze zpátky. −3 000 Kč.', 'fukes'); } },
     { m: 2, w: 2, run() {
-      S.tenants.lopuch.status = 'gone'; CZ.Main && CZ.Main.npcLeave('lopuch');
+      S.tenants.lopuch.status = 'gone'; CZ.Main && CZ.Main.npcLeave('lopuch'); kom('lopuchLeaves');
       news('LOPUCH ODCHÁZÍ! Nechal po sobě klíče, kaktus a dluh na nájmu. Odjel stopem se slepicí.', 'lopuch big');
       return { title: '🎒 Lopuch to zabalil', html: '<p>Ráno našel majitel na dveřích skleníku cedulku:</p><blockquote>„Jdu hledat sám sebe. Kdo najde mojí slepici, je jeho.“</blockquote><p>Lopuch vydržel <b>přesně 6 týdnů</b>. První vyřazený z Chronozóny.</p>' };
     } },
     { m: 2, w: 3, run() {
-      addMoney('bagry', -35000); S.excavatorGold = true;
+      addMoney('bagry', -35000); S.excavatorGold = true; kom('goldBagr');
       news('Bagry Moravia nechaly pozlatit bagr. ZLATÝ BAGR. −35 000 Kč. Kope stejně, ale „s respektem“.', 'bagry big');
       return { title: '🟡 ZLATÝ BAGR', html: '<p>Bagry Moravia vyjely ráno ze dvora s <b>pozlaceným bagrem</b>. Stál 35 000 Kč.</p><p>Na otázku proč odpověděli: <i>„Protože můžeme.“</i></p><p>Na účtu jim zbývá ' + fmt(S.tenants.bagry.money) + '. Nájem mají 20 000 měsíčně.</p>' };
     } },
     { m: 3, w: 1, run() { addMoney('lado', 6000); news('Laďo Mahdal prodal kamion dřeva do Rakouska. +6 000 Kč. Laďo je v pohodě.', 'lado'); } },
     { m: 3, w: 3, run() {
-      S.tenants.fukes.status = 'burning'; addMoney('fukes', -25000);
-      news('🔥 FUKES HOŘÍ! Svařoval vedle kanystrů s benzínem. Dílna v plamenech!', 'fukes big');
+      S.tenants.fukes.status = 'burning'; addMoney('fukes', -25000); kom('fire', 4);
+      news('🔥 FUKES HOŘÍ! Sušil mokré dřevo benzínem, aby ho mohl prodat jako suché. Dílna v plamenech!', 'fukes big');
       CZ.Audio.siren();
-      return { title: '🔥 VYJEBANEC FUKES VYHOŘEL', cls: 'fire', html: '<p>V 6:12 ráno se z Fukesovy dílny ozval výbuch. Svědci uvádějí, že svařoval <b>„jen trošku“</b> vedle kanystrů.</p><p>Hasiči přijeli za 9 minut. Fukes mezitím stihl natočit TikTok.</p><p><b>Škoda: 25 000 Kč.</b> Pojištění: <i>„jaký pojištění?“</i></p>' };
+      return { title: '🔥 VYJEBANEC FUKES VYHOŘEL', cls: 'fire', html: '<p>V 6:12 ráno se z Fukesovy dílny ozval výbuch. Svědci uvádějí, že <b>„sušil dřevo benzínem“</b>, aby ho mohl prodat jako suché.</p><p>Hasiči přijeli za 9 minut. Fukes mezitím stihl natočit TikTok.</p><p><b>Škoda: 25 000 Kč.</b> Pojištění: <i>„jaký pojištění?“</i></p>' };
     } },
-    { m: 3, w: 4, run() { S.tenants.fukes.status = 'burned'; news('Fukesova dílna dohořela. Zbyla svářečka a smrad. Fukes spí v dodávce s plotem.', 'fukes'); } },
+    { m: 3, w: 4, run() { S.tenants.fukes.status = 'burned'; news('Fukesova dílna dohořela. Shořelo i dřevo, které už třikrát prodal. Fukes spí v dodávce.', 'fukes'); } },
     { m: 4, w: 1, run() {
       for (const k in S.tenants) S.tenants[k].rent = Math.round(S.tenants[k].rent * 1.15 / 100) * 100;
+      kom('rentUp');
       news('Majitel areálu zdražuje nájmy o 15 %. „Inflace, pánové. A nová kapota na Mercedes.“', 'majitel big');
       return { title: '📈 ZDRAŽOVÁNÍ', html: '<p>Majitel areálu svolal všechny nájemníky na dvůr:</p><blockquote>„Od tohohle měsíce +15 %. Kdo se nevejde, ať se vejde jinam.“</blockquote><p>Tvůj nový nájem: <b>' + fmt(me().rent) + '</b> měsíčně.</p>' };
     } },
     { m: 4, w: 2, run() { addMoney('bagry', -40000); news('Bagry Moravia na teambuildingu v Dubaji. Celý týden bagrovali písek na pláži. −40 000 Kč.', 'bagry big'); } },
     { m: 4, w: 4, run() {
-      S.tenants.fukes.status = 'evicted'; CZ.Main && CZ.Main.npcLeave('fukes');
-      news('FUKES VYSTĚHOVÁN. Odvezl si svářečku, plot a urážlivé tetování. Druhý vyřazený.', 'fukes big');
-      return { title: '🚪 Konec Vyjebance Fukese', html: '<p>Majitel vyměnil zámky. Fukes chvíli zkoušel zámek <b>přivařit zpátky</b>, pak to vzdal.</p><p>Odjíždí v dodávce s přivařeným plotem. Chronozóna ztrácí dalšího nájemníka.</p>' };
+      S.tenants.fukes.status = 'evicted'; CZ.Main && CZ.Main.npcLeave('fukes'); kom('fukesOut');
+      news('FUKES VYSTĚHOVÁN. Odvezl si pilu, ohořelý metr a seznam lidí, které ošidil. Druhý vyřazený. Dřevo po něm přebírá Laďo.', 'fukes big');
+      return { title: '🚪 Konec Vyjebance Fukese', html: '<p>Majitel vyměnil zámky. Fukes se ho ještě pokusil <b>prodat sousedovi jako nový</b>.</p><p>Odjíždí v dodávce plné „suchého“ dřeva. Jeho sklad dřeva přebírá Laďo Mahdal. V pohodě. Chronozóna ztrácí dalšího nájemníka.</p>' };
     } },
     { m: 5, w: 2, run() { addMoney('svata', 4000); news('Svaťa vykoupil vagon šrotu. Byl to vagon Českých drah. Ještě jel. +4 000 Kč (a vyšetřování).', 'svata'); } },
     { m: 5, w: 3, run() { addMoney('bagry', 30000); news('Bagry Moravia prodaly jeden bagr, aby zaplatily nájem. Ten zlatý si nechaly. +30 000 Kč.', 'bagry'); } },
@@ -138,7 +140,7 @@
     lopuch: ['Lopuch zalévá kaktus čajem. Kaktus vypadá nervózně.', 'Lopuch prodal čaj z kopřiv. Zákazník se vrátil s vyrážkou.', 'Lopuch meditoval 6 hodin. Pak zjistil, že je pondělí.'],
     svata: ['Svaťa vykoupil 40 kg mosazi. Byly to kliky z jeho vlastního domu.', 'Svaťa prodal Bagrům „originál“ díl na bagr. Je to díl od pračky.', 'Svaťa nabízí ojeté pneumatiky „jen trošku kulaté“.'],
     lado: ['Laďo Mahdal v klidu nařezal dřevo. Nic se nestalo. Laďo je v pohodě.', 'Laďo pije kafe a dívá se, jak ostatní panikaří.', 'Laďo dal sousedovi dřevo na zimu. Soused mu dal slivovici. Fér.'],
-    fukes: ['Fukes si přivařil rukáv k zábradlí. Hasiči ho odstřihli.', 'Fukes svařoval bez kukly. Teď vidí jen fialovou.', 'Fukesovi utekl zákazník. I s autem. Neopraveným.', 'Fukes si půjčil peníze od Svati. Svaťa si za ně vzal Fukesovu svářečku.'],
+    fukes: ['Fukes prodal babičce z vesnice kubík dřeva. Doma zjistila, že je to půl kubíku a jeden pařez.', 'Fukes zalévá dřevo, aby víc vážilo. Prý „přírodní váha“.', 'Fukes prodal stejnou fůru dřeva třem lidem. Dovezl ji nikomu.', 'Fukes si půjčil peníze od Svati. Svaťa si za ně vzal Fukesovu pilu.', 'Fukes tvrdí, že jeho metr má sto centimetrů. Má osmdesát. Měřil to Zdena.'],
   };
 
   // ---------- Události s volbou pro hráče ----------
@@ -148,7 +150,7 @@
         { t: 'Půjčit 5 000', run() { addMoney('rg', -5000); addMoney('bagry', 5000); S.pending.push({ at: absWeek() + 3, k: 'bagryLoan' }); return 'Bagry si vzaly prachy a hned objednaly sushi.'; } },
         { t: 'Nepůjčit', run() { S.flags.bagryAngry = 1; S.energy = Math.max(0, S.energy - 15); return 'Bagry se urazily a v noci ti zasypaly vjezd hlínou. Ráno kopeš. −15 energie.'; } },
       ] },
-    { id: 'gasBomb', title: '💣 Fukes potřebuje pomoct', cond: () => S.tenants.fukes.status === 'ok', html: '<p>Fukes:</p><blockquote>„Podrž mi tu plynovou bombu, já tam jen něco přisvařím. Nic se nestane, vole.“</blockquote>',
+    { id: 'gasBomb', title: '💣 Fukes potřebuje pomoct', cond: () => S.tenants.fukes.status === 'ok', html: '<p>Fukes:</p><blockquote>„Podrž mi tu plynovou bombu, já si jen zatopím v kamnech. Nic se nestane, vole.“</blockquote>',
       choices: [
         { t: 'Podržet', run() { addMoney('rg', 1500); return Math.random() < .5 ? 'Přežil jsi! Fukes ti dal 1 500 Kč za odvahu.' : 'Obočí je pryč. Fukes ti dal 1 500 Kč odškodné. Obočí pořád pryč.'; } },
         { t: 'Utéct', run() { return 'Za pět minut to bouchlo. Fukes je v pořádku, jen nemá vlasy a dveře.'; } },
@@ -176,7 +178,7 @@
     { id: 'youtuber', title: '🎥 YouTuber v RG studiu', html: '<p>Známý YouTuber chce natočit video v RG studiu. Nabízí 3 000 Kč.</p>',
       choices: [
         { t: 'Ano', run() { addMoney('rg', 3000); S.heat = Math.min(100, S.heat + 5); S.flags.promo = 1; return 'Video má 200 000 zhlédnutí. Na příští diskotéku přijde víc lidí!'; } },
-        { t: 'Ne', run() { return 'Natočil to nakonec u Fukese. Video se jmenuje „NEJHORŠÍ SVÁŘEČ ČR“.'; } },
+        { t: 'Ne', run() { return 'Natočil to nakonec u Fukese. Video se jmenuje „JAK MĚ OŠIDIL DŘEVAŘ“.'; } },
       ] },
     { id: 'woodDeal', title: '🪵 Kšeft s Laďem', html: '<p>Laďo Mahdal:</p><blockquote>„Vlož 4 000 do dřeva, za dva týdny máš 6 500. V pohodě.“</blockquote>',
       choices: [
@@ -208,10 +210,10 @@
         { t: 'Dát mu VIP', run() { S.heat = Math.max(0, S.heat - 25); addMoney('rg', 2000); return 'Starosta je spokojený. Policie teď jezdí kolem trochu rychleji. −25 podezření.'; } },
         { t: 'Odmítnout', run() { S.heat = Math.min(100, S.heat + 10); return 'Starosta se urazil a poslal na tebe kontrolu hluku.'; } },
       ] },
-    { id: 'kukla', title: '🐶 Pes v kukle', cond: () => S.tenants.fukes.status === 'ok', html: '<p>Pes přinesl Fukesovu svářečskou kuklu.</p>',
+    { id: 'kukla', title: '🐶 Pes a Fukesův metr', cond: () => S.tenants.fukes.status === 'ok', html: '<p>Pes přinesl Fukesův „metr“ na dřevo. Má osmdesát centimetrů.</p>',
       choices: [
-        { t: 'Vrátit Fukesovi', run() { S.flags.weldBonus = 1; return 'Fukes se dojal. Příští svařování ti zaplatí víc.'; } },
-        { t: 'Nechat psovi', run() { return 'Pes v kukle vypadá jako Daft Punk. Je to nejlepší den jeho života.'; } },
+        { t: 'Vrátit Fukesovi', run() { S.flags.fairFukes = 1; return 'Fukes zčervenal. Příště tě prý při řezání dřeva neošidí. (Uvidíme.)'; } },
+        { t: 'Ukázat ho celé vesnici', run() { addMoney('fukes', -4000); return 'Půl vesnice si u Fukese vyžádalo peníze zpátky. Fukes −4 000 Kč. Pes je hrdina.'; } },
       ] },
   ];
   const absWeek = () => (S.month - 1) * WEEKS + S.week;
@@ -220,8 +222,8 @@
   const STATION_INFO = {
     bagrovani: { label: '🚜 Bagrovat pro Bagry Moravia', job: 'dig', owner: 'bagry' },
     oprava: { label: '🔧 Melouch u Zdeny – oprava auta', job: 'repair', owner: 'zdena' },
-    svarovani: { label: '🔥 Svařovat pro Fukese', job: 'weld', owner: 'fukes' },
-    drevo: { label: '🪚 Řezat dřevo pro Laďa', job: 'saw', owner: 'lado' },
+    svarovani: { label: '🔥 Svařování v RG studiu (zakázka)', job: 'weld', owner: null },
+    drevo: { label: '🪚 Řezat dřevo pro Fukese', job: 'saw', owner: 'fukes' },
     gauc: { label: '🛋️ Gauč' },
     lednice: { label: '🧊 Lednice – Monster' },
     disco: { label: '🪩 DJ pult – Diskotéka' },
@@ -235,7 +237,7 @@
     return i.label;
   };
   CZ.Game.stationAvailable = (id) => {
-    if (id === 'svarovani') return S.tenants.fukes.status === 'ok';
+    if (id === 'drevo') return S.tenants.fukes.status === 'ok' || S.tenants.fukes.status === 'evicted';
     return true;
   };
 
@@ -246,12 +248,16 @@
       if (S.phase !== 'day') return UI.toast('V noci se nemaká. Teda… jen v RG studiu. 😏');
       if (S.done[id]) return UI.toast('Tohle už jsi dneska dělal. Zítra.');
       if (S.energy < JOB_ENERGY) return UI.toast('Nemáš energii. Najez se nebo jdi na gauč.', 'bad');
-      const r = await CZ.MG.start(info.job, { zdenaBonus: S.flags.zdenaBonus, weldBonus: S.flags.weldBonus, gold: S.excavatorGold });
+      const fukesBuys = id === 'drevo' && S.tenants.fukes.status === 'ok';
+      CZ.Kom && CZ.Kom.job(info.job);
+      const r = await CZ.MG.start(info.job, { zdenaBonus: S.flags.zdenaBonus, weldBonus: S.flags.weldBonus, gold: S.excavatorGold, cheat: fukesBuys && !S.flags.fairFukes, buyer: fukesBuys ? 'Fukes' : 'Laďo' });
       if (!r) return;
       S.energy -= JOB_ENERGY; S.done[id] = 1; S.totals.jobs++;
       if (id === 'svarovani') S.flags.weldBonus = 0;
-      addMoney('rg', r.pay); addMoney(info.owner, Math.round(r.pay * 0.6));
-      UI.money(r.pay);
+      if (id === 'drevo' && fukesBuys) S.flags.fairFukes = 0;
+      const owner = id === 'drevo' && !fukesBuys ? 'lado' : info.owner;
+      addMoney('rg', r.pay); if (owner) addMoney(owner, Math.round(r.pay * 0.6) + (r.cheated || 0));
+      UI.money(r.pay); CZ.Kom && CZ.Kom.jobResult(r.score);
       save(); return;
     }
     switch (id) {
@@ -271,7 +277,7 @@
   async function gauc() {
     if (S.phase === 'day') {
       const i = await UI.modal({ title: '🛋️ Konec dne?', html: '<p>Energie: <b>' + Math.round(S.energy) + '</b>. Ukončit den a jít do noci?</p><p class="muted">V noci se dá v RG studiu rozjet diskotéka u DJ pultu.</p>', buttons: [{ t: 'Do noci 🌙', cls: 'primary' }, { t: 'Ještě ne' }] });
-      if (i === 0) { S.phase = 'night'; CZ.Audio.beep(220, .3, 'triangle'); UI.toast('🌙 Noc v Chronozóně. DJ pult čeká.'); save(); }
+      if (i === 0) { S.phase = 'night'; CZ.Audio.beep(220, .3, 'triangle'); UI.toast('🌙 Noc v Chronozóně. DJ pult čeká.'); kom('night', 2); save(); }
     } else {
       const i = await UI.modal({ title: '😴 Jít spát?', html: '<p>Týden skončí, ráno přijdou zprávy z Chronozóny.</p>', buttons: [{ t: 'Spát 💤', cls: 'primary' }, { t: 'Ještě ne' }] });
       if (i === 0) endWeek();
@@ -287,16 +293,17 @@
     if (i !== 0) return;
     if (me().money < cost) return UI.toast('Nemáš ani na DJe. Pusť si Spotify sám.', 'bad');
     addMoney('rg', -cost);
+    kom('discoStart', 2);
     const r = await CZ.MG.start('disco', { heat: S.heat, premium: S.flags.premium, promo: S.flags.promo });
     S.done.disco = 1; S.flags.premium = 0; S.flags.promo = 0; S.totals.discos++;
     if (!r) return;
     if (r.busted) {
-      S.totals.busts++; S.discoBan = 2; S.heat = 40;
+      S.totals.busts++; S.discoBan = 2; S.heat = 40; kom('bust', 4);
       const fine = 10000; addMoney('rg', -fine);
       news('RAZIE V RG STUDIU! Policie zabavila kasu a „podezřelé bonbóny“. RG tvrdí, že to byly Tic Tacy.', 'rg big');
       await UI.modal({ title: '🚨 RAZIE!', cls: 'fire', html: '<p>' + r.text + '</p><p>Zabavená kasa: <b>' + fmt(r.lost) + '</b><br>Pokuta: <b>' + fmt(fine) + '</b><br>Diskotéky zakázané na <b>2 týdny</b>.</p><p class="muted">„Byly to Tic Tacy, pane strážmistře.“</p>' });
     } else {
-      addMoney('rg', r.pay); S.heat = CZ.clamp(S.heat * 0.5 + r.heat * 0.5, 0, 100);
+      addMoney('rg', r.pay); S.heat = CZ.clamp(S.heat * 0.5 + r.heat * 0.5, 0, 100); kom(r.pay > 6000 ? 'discoGood' : 'discoOk', 3);
       UI.money(r.pay);
       if (r.pay > 9000) news('RG studio pořádá „nahrávací session“ do 5 do rána. Celá vesnice tancuje. Nikdo nic neví.', 'rg');
     }
@@ -348,12 +355,12 @@
 
   // ---------- Hlášky NPC ----------
   const TALK = {
-    zdena: () => CZ.pick(['Kdo umí, ten opravuje. Kdo neumí, svařuje jako Fukes.', 'Brzdy, olej, rozvody. A kafe. Hlavně kafe.', 'Až budeš mít čas, mám tu Octavii, co dělá „tuk tuk tuk“.', 'Já to tady přežiju všechny. Teda… možná kromě tebe.']),
+    zdena: () => CZ.pick(['Kdo umí, ten opravuje. Kdo neumí, prodává dřevo jako Fukes.', 'Brzdy, olej, rozvody. A kafe. Hlavně kafe.', 'Až budeš mít čas, mám tu Octavii, co dělá „tuk tuk tuk“.', 'Já to tady přežiju všechny. Teda… možná kromě tebe.']),
     bagry: () => S.excavatorGold ? CZ.pick(['Viděls ten zlatej bagr? To je investice, vole.', 'Peníze jsou na to, aby se utrácely. Proto je nemáme.', 'Nájem? Zaplatíme. Někdy. Nějak.']) : CZ.pick(['Kopeme, kopeme. Kde to jde, kde to nejde.', 'Přemýšlíme o LED světlech na bagr. Pro respekt.', 'Bagr je život.']),
     lopuch: () => CZ.pick(['Cítíš tu energii? To je kopřiva.', 'Moje čajovna je zatím… v kontemplativní fázi.', 'Někdy si myslím, že mě tu nikdo nechce. Pak si dám čaj.']),
     svata: () => CZ.pick(['Kupuju všechno. Prodávám všechno. Nevím nic.', 'Máš doma nějakej kov? Nebo kabely? Nebo souseda?', 'To není kradený, to je… přemístěný.']),
     lado: () => CZ.pick(['V pohodě.', 'Dřevo je klidný. Já jsem klidnej. Všechno je v pohodě.', 'Nájem mám zaplacenej na tři měsíce dopředu. V pohodě.', 'Bagry zase něco koupili? V pohodě. Mě to nevadí.']),
-    fukes: () => S.tenants.fukes.status === 'ok' ? CZ.pick(['Svařuju i ve spánku. Jednou jsem přivařil peřinu.', 'Kukla? Kukla je pro slabochy.', 'Neboj, ty kanystry jsou prázdný. Asi.', 'Mně se daří skvěle. Hlavně to neříkej majiteli.']) : CZ.pick(['…to nebyl můj kanystr.', 'Kdo mi zapálil dílnu? Jo… já.', 'Pojištění je pro lidi, co plánujou vyhořet.']),
+    fukes: () => S.tenants.fukes.status === 'ok' ? CZ.pick(['Suchý dřevo, kamaráde. Suchý jak poušť. Neptej se, proč kape.', 'Metr je metr. Můj je jen trochu… úspornější.', 'Pro tebe speciální cena. Dvojnásobná.', 'Já nikoho neošidil. Oni se jen špatně podívali.', 'Mně se daří skvěle. Hlavně to neříkej majiteli.']) : CZ.pick(['…to nebyl můj benzín.', 'Kdo mi zapálil dřevo? Jo… já.', 'Pojištění je pro lidi, co plánujou vyhořet.']),
     majitel: () => CZ.pick(['Nájem je splatný na konci měsíce. Ne „někdy“, pane studio.', 'Pozoruju vás ze věžáku. Všechny.', 'Ta vaše „nahrávací studia“ jsou nějak hlasitá v noci.']),
   };
   CZ.Game.talk = (k) => (TALK[k] ? TALK[k]() : '…');
@@ -436,6 +443,7 @@
       await UI.modal({ title: '🏢 KONEC MĚSÍCE – NÁJMY', html: '<p>Majitel areálu obchází nájemníky s bločkem.</p><ul>' + rentLines.join('') + '</ul>' +
         (mine.money < 0 ? '<p class="bad"><b>Jsi v mínusu ' + fmt(mine.money) + '!</b> Majitel: „Ještě jednou a letíte.“</p>' : '<p class="good">RG studio zaplaceno. Majitel kývl. To je u něj maximum.</p>') });
       if (S.lateMonths >= 2) return gameOver();
+      kom(mine.money < 0 ? 'rentDebt' : 'rentPaid');
     }
     if (finished) return finale();
 
@@ -444,6 +452,7 @@
     const pool = Object.keys(GOSSIP).filter(k => S.tenants[k].status === 'ok' || (k === 'fukes' && S.tenants.fukes.status !== 'evicted'));
     for (let i = 0; i < 2; i++) { const k = CZ.pick(pool); news(CZ.pick(GOSSIP[k]), k); }
     const recent = S.news.filter(n => n.m === S.month && n.w === S.week).map(n => '<li class="' + n.tag + '">' + n.text + '</li>').join('');
+    if (!scripted.length) kom('morning', 2);
     await UI.modal({ title: '☀️ Ráno · Měsíc ' + S.month + ' / ' + MONTHS + ' · Týden ' + S.week, html: '<h4>Tvoje účty</h4><ul>' + report.join('') + '</ul><h4>📰 Chronozóna Zprávy</h4><ul class="news">' + recent + '</ul><p>Na účtu máš <b>' + fmt(me().money) + '</b>. Nájem: <b>' + fmt(me().rent) + '</b> / měsíc.</p>', buttons: [{ t: 'Jdu makat 💪', cls: 'primary' }] });
     for (const sc of scripted) await UI.modal(sc);
     // náhodná událost s volbou
@@ -456,14 +465,14 @@
         await UI.modal({ title: e.title, html: '<p>' + txt + '</p>' });
       }
     }
-    if (S.week === WEEKS) UI.toast('⚠️ Konec měsíce! Dnes v noci se platí nájem: ' + fmt(me().rent), 'bad');
+    if (S.week === WEEKS) { UI.toast('⚠️ Konec měsíce! Dnes v noci se platí nájem: ' + fmt(me().rent), 'bad'); kom('rentWeek'); }
     save();
   }
   CZ.Game.endWeek = endWeek;
 
   async function gameOver() {
     S.over = true; save();
-    CZ.Audio.siren();
+    CZ.Audio.siren(); kom('gameOver', 4);
     const i = await UI.modal({ title: '🚪 VYSTĚHOVÁN', cls: 'fire', html: '<p>Dva měsíce v mínusu. Majitel vyměnil zámky na RG studiu.</p><p>Psi zůstali. Prý „patří k areálu“.</p><p>Laďo Mahdal ti přes plot zamával. V pohodě.</p>', buttons: [{ t: 'Zkusit znovu', cls: 'primary' }] });
     if (i === 0) { CZ.Game.newGame(); CZ.Main.reset(); }
   }
@@ -489,17 +498,17 @@
     if (extra.length) await UI.modal({ title: '😱 POSLEDNÍ TÝDEN', html: '<p>Těsně před koncem sezóny se stalo něco nečekaného…</p><ul>' + extra.join('') + '</ul>' });
     const rk = ranking();
     const fate = {
-      rg: 'Král Chronozóny. Studio, diskotéky, legenda. Nikdo nic neví. 👑',
-      zdena: 'Zdena opravil všechno, kromě Fukese. Skoro král.',
+      rg: 'Král Chronozóny. Svařování, party do rána, legenda. Nikdo nic neví. 👑',
+      zdena: 'Zdena opravil všechno, kromě Fukesova metru. Skoro král.',
       lado: 'Přežil v klidu. Laďo je v pohodě. Vždycky byl.',
       svata: 'Přežil díky výkupu všeho, co nebylo přišroubované.',
       bagry: 'Přežili, ale utratili ' + fmt(S.tenants.bagry.wasted) + '. Zlatý bagr stojí na dvoře jako pomník.',
-      fukes: 'Vyhořel. Doslova. Prý teď svařuje na Slovensku. Bez kukly.',
+      fukes: 'Vyhořel. Doslova. Prý teď prodává dřevo na Slovensku. Metr má sedmdesát.',
       lopuch: 'Odešel jako první. Slepice se nenašla.',
     };
     const rows = rk.map((r, i) => '<tr class="' + (r.k === 'rg' ? 'me' : '') + '"><td>' + (i + 1) + '.</td><td><b>' + r.name + '</b><br><small>' + fate[r.k] + '</small></td><td class="num">' + fmt(r.money) + '</td></tr>').join('');
     const won = rk[0].k === 'rg';
-    CZ.Audio.fanfare();
+    CZ.Audio.fanfare(); kom('finale', 4);
     const i = await UI.modal({ title: won ? '👑 RG STUDIO VLÁDNE CHRONOZÓNĚ' : '🏁 KONEC SEZÓNY', cls: 'finale', html: '<p>Půl roku v Chronozóně je za námi. Kdo se udržel?</p><table class="rank big">' + rows + '</table><p class="muted">Statistiky: ' + S.totals.jobs + ' melouchů · ' + S.totals.discos + ' diskoték · ' + S.totals.busts + ' razií</p>', buttons: [{ t: 'Nová sezóna', cls: 'primary' }] });
     if (i === 0) { CZ.Game.newGame(); CZ.Main.reset(); }
   }
