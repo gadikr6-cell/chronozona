@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0614">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<title>Chronozóna</title>
+<style>
+:root{--bg:#0b0614;--panel:#15101fee;--line:#ffffff22;--text:#f4f1fa;--muted:#b7aecb;--accent:#8b3dff;--accent2:#c026d3;--good:#4ade80;--bad:#f87171;--warn:#fbbf24}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{background:#2a2238;border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-weight:700;font-size:15px;min-height:46px}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:0;box-shadow:0 6px 20px #8b3dff55}
+.btn:disabled{opacity:.4}
+.btn:active{transform:scale(.97)}
+kbd{background:#fff2;border:1px solid #fff4;border-radius:5px;padding:0 6px;font-family:inherit;font-weight:700}
+/* Titulka */
+#title{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at center,#0b061488 0%,#0b0614ee 75%)}
+#title .card{width:min(520px,100%);text-align:center}
+#title .map{width:100%;max-height:28vh;object-fit:cover;border-radius:16px;border:2px solid #ffffff30;box-shadow:0 20px 50px #000a}
+#title h1{font-size:clamp(40px,11vw,78px);margin:10px 0 0;font-weight:900;font-style:italic;letter-spacing:1px;text-shadow:0 4px 0 #000,0 0 30px #8b3dffaa;line-height:1}
+#title .sub{color:var(--muted);margin:6px 0 14px}
+#title .logo{height:70px;mix-blend-mode:screen;opacity:.9}
+#title .row{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+#titleErr{color:var(--bad)}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud .top{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left))}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#me{display:flex;gap:8px;align-items:center;padding:6px 10px 6px 6px}
+#me img{width:44px;height:44px;border-radius:50%;border:2px solid var(--accent)}
+#hudMoney{font-weight:900;font-size:18px}
+#hudMoney.bad{color:var(--bad)}
+.ebar{width:110px;height:8px;background:#0008;border-radius:4px;overflow:hidden;margin-top:4px;position:relative}
+#hudEnergy{height:100%;background:linear-gradient(90deg,#22c55e,#a3e635);width:100%}
+.small{font-size:11px;color:var(--muted)}
+#center{padding:6px 12px;text-align:center}
+#hudDate{font-weight:800;font-size:14px}
+#hudRent{font-size:12px;color:var(--muted)}
+#hudRent.warn{color:var(--warn);font-weight:800;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.4}}
+.heat{width:120px;height:5px;background:#0008;border-radius:3px;overflow:hidden;margin:4px auto 0}
+#hudHeat{height:100%;background:linear-gradient(90deg,#22c55e,#f59e0b,#ef4444);width:0}
+#tools{display:flex;gap:6px;pointer-events:auto}
+.ib{width:44px;height:44px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:20px}
+#ticker{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 64px);width:min(640px,92vw);overflow:hidden;white-space:nowrap;font-size:13px;padding:5px 0;border-radius:10px;background:#000a;border:1px solid var(--line)}
+#tickerText{display:inline-block;padding-left:100%;animation:tick 22s linear infinite}
+@keyframes tick{to{transform:translateX(-100%)}}
+#prompt{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 8px);padding:10px 16px;font-weight:800;font-size:15px;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+body.touch #prompt{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 104px)}
+#actions{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:none;flex-direction:column;gap:12px;align-items:flex-end;pointer-events:auto}
+body.touch #actions{display:flex}
+#btnAct{width:86px;height:86px;border-radius:50%;font-size:17px;font-weight:900;background:#2a2238dd;border:2px solid var(--line)}
+#btnAct.ready{background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 0 0 6px #8b3dff44;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 12px #8b3dff11}}
+#btnCam{width:56px;height:56px;border-radius:50%;font-size:24px;background:#2a2238dd;border:2px solid var(--line)}
+#joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid #fff5;background:#fff1;display:none;pointer-events:none}
+#joy.on{display:block}
+#joyKnob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fffa}
+#joyHint{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));font-size:12px;color:#fff9;display:none}
+body.touch #joyHint{display:block}
+/* Popisky ve světě */
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform}
+.lbl.tenant{background:#111d;color:#fff;border:1px solid #fff8;border-radius:7px;padding:3px 9px;font-weight:800;font-style:italic;font-size:14px;box-shadow:0 3px 8px #0008}
+.lbl.tenant.rg{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:#fff}
+.lbl.tenant.shop{background:#c0392b}
+.lbl.npc{font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000}
+.lbl.bubble{background:#fff;color:#111;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:600;max-width:230px;white-space:normal;box-shadow:0 4px 12px #0007}
+/* Modály */
+.modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#000a;z-index:20}
+.modal .box{width:min(560px,100%);max-height:calc(100% - 10px);overflow:auto;padding:18px;border-radius:18px;background:#17111f;border:1px solid #ffffff26;box-shadow:0 30px 80px #000c}
+.modal h2{margin:0 0 10px;font-size:22px;font-weight:900}
+.modal.fire .box{border-color:#f97316;box-shadow:0 0 50px #f9731655}
+.modal.finale .box{border-color:#fbbf24;box-shadow:0 0 60px #fbbf2455}
+#modalBody{font-size:15px;line-height:1.45}
+#modalBody p{margin:8px 0}
+#modalBody ul{padding-left:18px;margin:6px 0}
+#modalBody li{margin:4px 0}
+#modalBody h4{margin:12px 0 4px;color:var(--muted);text-transform:uppercase;font-size:12px;letter-spacing:1px}
+blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--accent);background:#ffffff0d;border-radius:6px;font-style:italic}
+.muted{color:var(--muted)} .good{color:var(--good)} .bad{color:var(--bad)}
+#modalBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#modalBtns .btn{flex:1 1 180px}
+table.rank{width:100%;border-collapse:collapse;font-size:14px}
+table.rank td{padding:6px 4px;border-bottom:1px solid #ffffff14;vertical-align:top}
+table.rank tr.me td{background:#8b3dff33;font-weight:800}
+table.rank td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.rank.big td{padding:8px 4px}
+ul.news li.big{font-weight:800}
+/* Toasty */
+#toasts{position:fixed;left:50%;transform:translateX(-50%);top:35%;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;z-index:30}
+.toast{background:#000c;border:1px solid var(--line);padding:8px 14px;border-radius:12px;font-weight:700;font-size:15px;transition:opacity .5s,transform .5s;max-width:88vw;text-align:center}
+.toast.good{color:var(--good);border-color:#4ade8066}
+.toast.bad{color:var(--bad);border-color:#f8717166}
+.toast.out{opacity:0;transform:translateY(-14px)}
+/* Minihry */
+#mg{position:fixed;inset:0;z-index:25;background:#05030aee;display:flex;align-items:center;justify-content:center;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
+#mg .wrap{width:min(860px,100%,calc((100vh - 150px) * 1.6));display:flex;flex-direction:column;gap:8px;position:relative}
+#mg .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#mgTitle{font-weight:900;font-size:18px}
+#mgCanvas{width:100%;aspect-ratio:16/10;border-radius:14px;border:1px solid var(--line);background:#000;touch-action:none}
+#mgCtrl{display:flex;gap:8px;flex-wrap:wrap}
+.mgbtn{flex:1 1 0;min-height:64px;border-radius:14px;border:1px solid var(--line);background:#2a2238;font-weight:900;font-size:18px;touch-action:none}
+.mgbtn:active{background:#3d3150}
+.mgbtn.hot{background:linear-gradient(135deg,#f97316,#dc2626)}
+.mgbtn.dark{background:#222;min-height:44px;font-size:14px}
+.mgbtn.tool{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;min-width:70px}
+.mgbtn .em{font-size:28px;line-height:1.1}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;background:#000c;border-radius:14px}
+.overlay .box{max-width:560px;max-height:100%;overflow:auto;background:#17111f;border:1px solid #ffffff26;padding:16px;border-radius:16px;font-size:15px;line-height:1.45}
+.overlay .big{font-size:36px;font-weight:900;text-align:center}
+@media (max-height:500px){#mg .wrap{width:min(860px,100%,calc((100vh - 128px) * 1.6));gap:5px}.mgbtn{min-height:42px;font-size:15px}.mgbtn .em{font-size:20px}#mg .head .ib{width:34px;height:34px}#mgTitle{font-size:15px}#title .map{display:none}}
+@media (max-width:560px){#tools{flex-direction:column;position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 0px)}#hud .top{justify-content:flex-start;padding-right:56px}#ticker{width:calc(100vw - 70px);left:8px;transform:none}#joyHint{display:none!important}#me img{width:36px;height:36px}.ebar{width:80px}#hudMoney{font-size:15px}.ib{width:38px;height:38px;font-size:17px}#tools{gap:4px}#center{padding:5px 8px}#hudDate{font-size:12px}.heat{width:80px}#ticker{top:calc(max(8px,env(safe-area-inset-top)) + 100px)}body.touch #prompt{top:calc(max(8px,env(safe-area-inset-top)) + 136px)}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="labels"></div>
+
+<div id="title">
+  <div class="card">
+    <img class="map" src="assets/mapa.jpg" alt="">
+    <h1>CHRONOZÓNA</h1>
+    <div class="sub">Kdo vydrží nejdýl? Nájem se platí. Vždycky.</div>
+    <img class="logo" src="assets/rg_logo.png" alt="RG studio">
+    <div class="row">
+      <button class="btn primary" id="btnNew">▶ NOVÁ HRA</button>
+      <button class="btn hidden" id="btnContinue">⏯ POKRAČOVAT</button>
+      <button class="btn" id="btnHelp">❓ JAK HRÁT</button>
+    </div>
+    <p id="titleErr"></p>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div class="top">
+    <div id="me" class="panel">
+      <img src="assets/rg_avatar.jpg" alt="RG">
+      <div>
+        <div id="hudMoney">0 Kč</div>
+        <div class="ebar"><div id="hudEnergy"></div></div>
+        <div class="small">⚡ <span id="hudEnergyTxt">100</span></div>
+      </div>
+    </div>
+    <div id="center" class="panel">
+      <div id="hudDate">Měsíc 1/6 · Týden 1/4</div>
+      <div id="hudRent">Nájem</div>
+      <div class="heat" title="Podezření policie"><div id="hudHeat"></div></div>
+    </div>
+    <div id="tools">
+      <button class="ib" id="btnRank" title="Žebříček">🏆</button>
+      <button class="ib" id="btnNews" title="Zprávy">📰</button>
+      <button class="ib" id="btnMute" title="Zvuk">🔊</button>
+      <button class="ib" id="btnMenu" title="Menu">⏸</button>
+    </div>
+  </div>
+  <div id="ticker"><span id="tickerText"></span></div>
+  <div id="prompt" class="panel hidden"></div>
+  <div id="joyHint">👈 levý palec = chůze · pravý = kamera</div>
+  <div id="actions">
+    <button id="btnCam">🎥</button>
+    <button id="btnAct">AKCE</button>
+  </div>
+</div>
+<div id="joy"><div id="joyKnob"></div></div>
+
+<div id="modal" class="modal hidden">
+  <div class="box"><h2 id="modalTitle"></h2><div id="modalBody"></div><div id="modalBtns"></div></div>
+</div>
+
+<div id="mg" class="hidden">
+  <div class="wrap">
+    <div class="head"><span id="mgTitle"></span><span id="mgInfo"></span><button class="ib" id="mgQuit" title="Konec">✖</button></div>
+    <div style="position:relative">
+      <canvas id="mgCanvas"></canvas>
+      <div id="mgIntro" class="overlay"><div class="box"><div id="mgIntroText"></div><button class="btn primary" id="mgStart" style="width:100%;margin-top:10px">START</button></div></div>
+      <div id="mgResult" class="overlay hidden"><div class="box"><div id="mgResultText"></div><button class="btn primary" id="mgDone" style="width:100%;margin-top:10px">Pokračovat</button></div></div>
+    </div>
+    <div id="mgCtrl"></div>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<script src="js/engine.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+<script src="js/minigames.js"></script>
+<script src="js/main.js"></script>
+<script>
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1')
+  navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
