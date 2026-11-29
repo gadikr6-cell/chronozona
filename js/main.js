@@ -8,12 +8,13 @@
   const player = { x: 15.5, z: -9.5, yaw: Math.PI / 2, walk: 0 };
   const cam = { mode: 'top', yaw: 0.35, pitchTop: 1.08, distTop: 34, pitchThird: 0.32, distThird: 6.5 };
   const input = { keys: {}, joy: { x: 0, y: 0, id: null, ox: 0, oy: 0 }, drag: null, pinch: null };
+  let sedoDog = null, vehicles = [], riding = null, eng = null;
   let playing = false, night = 0, t = 0, nearStation = null, npcs = [], dogs = [], roadCars = [], fire = [];
   const isTouch = ('ontouchstart' in window) || matchMedia('(pointer:coarse)').matches;
 
   // ---------- NPC ----------
   const HOMES = { zdena: [12, -22.6], bagry: [-28, -21], lopuch: [4.2, 2.2], svata: [5, 22.6], lado: [-34, 7.5], fukes: [21, 10.5] };
-  const NAMES = { ondra: 'Ondra Reňák', maro: 'Maro Kolaja', kika: 'Kristýna (Kika)', stana: 'Staňa Beloch', majitel: 'Majitel areálu', tajny: '???' };
+  const NAMES = { ondra: 'Ondra Reňák', maro: 'Maro Kolaja', kika: 'Kristýna (Kika)', stana: 'Staňa Beloch', majitel: 'Majitel areálu', tajny: '???', chromek: 'Staňa Chromek', macicek: 'Jan Macíček', jarek: 'Jarek David', natka: 'Natka', sedo: 'Šeďo (Lukáš Zámečník)' };
   const npcName = (k) => NAMES[k] || CZ.TENANTS[k].name;
   CZ.Main_npcName = npcName;
   function spawnNPCs() {
@@ -27,13 +28,79 @@
       const st = S.tenants[k].status; if (st === 'gone' || st === 'evicted') continue;
       npcs.push({ k, x: HOMES[k][0], z: HOMES[k][1], hx: HOMES[k][0], hz: HOMES[k][1], yaw: 0, walk: 0, tx: null, tz: null, wait: CZ.rand(1, 5), path: null, bubble: null });
     }
+    const P = (k, x, z, area) => npcs.push({ k, x, z, hx: x, hz: z, area, yaw: 0, walk: 0, tx: null, tz: null, wait: CZ.rand(1, 4), path: null, bubble: null });
+    P('chromek', 23, -12.5, [19, -15.5, 24.8, -8]);        // člen RG studia
+    P('macicek', 8, -2, [-0.5, -18, 16.5, 8]);              // lhář, toulá se po dvoře
+    P('jarek', 11, 3, [7.5, -3, 16.5, 8.5]);                // Jarek s Natkou – parta
+    P('natka', 11.8, 3.6, [7.5, -3, 16.5, 8.5]);
+    P('sedo', 14.5, -6, [11, -14, 17, -4]);                 // Šeďo – hlídá psy, má svého psa
     npcs.push({ k: 'majitel', x: 12, z: 22, hx: 12, hz: 22, yaw: 0, walk: 0, tx: null, tz: null, wait: 3, path: null, bubble: null, onlyRentWeek: true });
+    sedoDog = { x: 15, z: -5, yaw: 0, walk: 0, col: CZ.hex('#2b2b2b') };
     dogs = [{ x: 14, z: -11, yaw: 0, walk: 0, tx: 14, tz: -11, col: CZ.hex('#b8864f'), wait: 0 }, { x: 14.5, z: -7.5, yaw: 2, walk: 0, tx: 14.5, tz: -7.5, col: CZ.hex('#a06c3c'), wait: 1 }];
   }
-  function npcVisible(n) { return !n.onlyRentWeek || CZ.Game.S.week === 4; }
+  // ---------- Robinova vozidla ----------
+  function spawnVehicles() {
+    riding = null;
+    vehicles = [
+      { id: 'merc', name: 'černý Mercedes', kind: 'merc', x: 12.5, z: -13.2, yaw: Math.PI, col: [0.03, 0.03, 0.04], max: 28, acc: 9, r: 1.5, car: true },
+      { id: 'caddy', name: 'modrý VW Caddy', kind: 'caddy', x: 9.2, z: -7.5, yaw: Math.PI, col: CZ.hex('#1f5fbf'), max: 22, acc: 7, r: 1.5, car: true },
+      { id: 'ninja', name: 'zelená Kawasaki Ninja', kind: 'ninja', x: 22.3, z: -4.6, yaw: -Math.PI / 2, max: 38, acc: 15, r: 0.75 },
+      { id: 'husq', name: 'bílá Husqvarna', kind: 'husq', x: 22.3, z: -6.6, yaw: -Math.PI / 2, max: 26, acc: 13, r: 0.75 },
+    ].map(v => Object.assign({ speed: 0, lean: 0 }, v));
+  }
+  function engineSound(on, spd) {
+    const A = CZ.Audio; if (!A.ctx) return;
+    if (on && !eng && !A.muted) {
+      const o = A.ctx.createOscillator(), f = A.ctx.createBiquadFilter(), g = A.ctx.createGain();
+      o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 520; g.gain.value = 0.03;
+      o.connect(f).connect(g).connect(A.ctx.destination); o.start(); eng = { o, g };
+    }
+    if (!eng) return;
+    if (!on || A.muted) { try { eng.o.stop(); } catch (e) { /* už stojí */ } eng = null; return; }
+    eng.o.frequency.setTargetAtTime(32 + Math.abs(spd) * (riding && !riding.car ? 7 : 4.5), A.ctx.currentTime, 0.08);
+  }
+  function getOn(v) {
+    riding = v; player.walk = 0; CZ.Audio.beep(140, .25, 'sawtooth', .05, 90);
+    CZ.UI.toast((v.car ? '🚗 ' : '🏍️ ') + 'Nasedl jsi: ' + v.name);
+    CZ.Kom.line('ride_' + (['merc', 'caddy', 'ninja', 'husq'].includes(v.kind) ? v.kind : 'car'), 2, 60);
+  }
+  function getOff() {
+    const v = riding; riding = null; v.speed = 0; v.lean = 0; engineSound(false);
+    const sx = Math.cos(v.yaw) * (v.car ? 1.9 : 1.1), sz = -Math.sin(v.yaw) * (v.car ? 1.9 : 1.1);
+    player.x = v.x + sx; player.z = v.z + sz; W.collide(player, 0.42);
+    CZ.UI.toast('Vystoupil jsi');
+  }
+  function driveUpdate(dt) {
+    const v = riding, k = input.keys;
+    let thr = ((k.w || k.arrowup) ? 1 : 0) - ((k.s || k.arrowdown) ? 1 : 0) - input.joy.y;
+    let st = ((k.d || k.arrowright) ? 1 : 0) - ((k.a || k.arrowleft) ? 1 : 0) + input.joy.x;
+    thr = CZ.clamp(thr, -1, 1); st = CZ.clamp(st, -1, 1);
+    if (thr > 0.05) v.speed += v.acc * thr * dt * (v.speed < 0 ? 2.5 : 1);
+    else if (thr < -0.05) v.speed += v.acc * 1.5 * thr * dt;
+    v.speed -= v.speed * (Math.abs(thr) < 0.05 ? 0.7 : 0.12) * dt;
+    v.speed = CZ.clamp(v.speed, -v.max * 0.3, v.max * (k.shift ? 1.15 : 1));
+    const grip = CZ.clamp(Math.abs(v.speed) / 5, 0, 1), turnRate = v.car ? 1.5 : 2.2;
+    v.yaw -= st * turnRate * grip * Math.sign(v.speed || 1) * dt;
+    const ox = v.x, oz = v.z;
+    v.x += Math.sin(v.yaw) * v.speed * dt; v.z += Math.cos(v.yaw) * v.speed * dt;
+    const p = { x: v.x, z: v.z }; W.collide(p, v.r);
+    if (Math.hypot(p.x - v.x, p.z - v.z) > 0.02) {
+      if (Math.abs(v.speed) > 8) { CZ.Audio.noise(.25, .12, 200); CZ.Kom.line('crash', 2, 25); }
+      v.speed *= -0.25;
+    }
+    v.x = p.x; v.z = p.z;
+    for (const o of vehicles) if (o !== v) { const d = Math.hypot(o.x - v.x, o.z - v.z), m = o.r + v.r; if (d < m && d > 0.01) { v.x = o.x + (v.x - o.x) / d * m; v.z = o.z + (v.z - o.z) / d * m; v.speed *= -0.2; } }
+    v.lean = CZ.lerp(v.lean, v.car ? 0 : st * 0.4 * CZ.clamp(Math.abs(v.speed) / 10, 0, 1), Math.min(1, dt * 6));
+    player.x = v.x; player.z = v.z; player.yaw = v.yaw;
+    if (cam.mode === 'third' && !input.drag) { let dy = (v.yaw + Math.PI) - cam.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); cam.yaw += dy * Math.min(1, dt * 3); }
+    engineSound(true, v.speed);
+    return Math.abs(thr) > 0.05 || Math.abs(v.speed) > 0.5;
+  }
+
+  function npcVisible(n) { const S = CZ.Game.S; if (n.k === 'lado' && S.flags.ladoAway) return false; return !n.onlyRentWeek || S.week === 4; }
 
   CZ.Main = {
-    reset() { player.x = 15.5; player.z = -9.5; player.yaw = Math.PI / 2; spawnNPCs(); updateHUD(); },
+    reset() { player.x = 15.5; player.z = -9.5; player.yaw = Math.PI / 2; spawnNPCs(); spawnVehicles(); updateHUD(); },
     npcLeave(k) {
       const n = npcs.find(q => q.k === k); if (!n) return;
       n.path = [[13, 24], [13, 32.5], [90, 32.5]]; n.leaving = true;
@@ -44,7 +111,7 @@
   function camState() {
     const top = cam.mode === 'top';
     const pitch = top ? cam.pitchTop : cam.pitchThird;
-    let dist = top ? cam.distTop * (CZ.R.h > CZ.R.w ? 1.5 : 1) : cam.distThird; // na výšku víc oddálit
+    let dist = top ? cam.distTop * (CZ.R.h > CZ.R.w ? 1.5 : 1) : cam.distThird * (riding ? (riding.car ? 1.9 : 1.4) : 1); // na výšku víc oddálit
     const tgt = [player.x, top ? 0 : 1.55, player.z];
     let dx = Math.sin(cam.yaw) * Math.cos(pitch), dz = Math.cos(cam.yaw) * Math.cos(pitch), dy = Math.sin(pitch);
     if (!top) { // kamera nesmí za zeď
@@ -145,6 +212,15 @@
   // ---------- Akce ----------
   function act() {
     if (!playing || CZ.paused || CZ.MG.active) return;
+    if (riding) return getOff();
+    if (nearStation && nearStation.veh) return getOn(nearStation.veh);
+    if (nearStation && nearStation.stop) { // stopnuté auto: Robin si ho vezme
+      const c = nearStation.stop; roadCars.splice(roadCars.indexOf(c), 1);
+      const v = { id: 'stop' + Date.now(), name: 'stopnuté auto', kind: 'car', x: c.x, z: c.z, yaw: c.yaw, col: c.col, max: 24, acc: 8, r: 1.5, car: true, speed: 0, lean: 0 };
+      vehicles.push(v); getOn(v); CZ.Kom.line('hitch', 3);
+      setTimeout(() => roadCars.push({ s: Math.random() * roadLen, v: CZ.pick([13, -12, 15, -14]), col: CZ.hex(CZ.pick(['#8e44ad', '#16a085', '#d35400', '#bdc3c7'])), x: 0, z: 0, yaw: 0 }), 20000);
+      return;
+    }
     if (!nearStation) return CZ.UI.toast('Tady nic není. Choď k budovám a lidem.');
     if (nearStation.npc) {
       const n = nearStation.npc;
@@ -165,6 +241,8 @@
       const d = Math.hypot(player.x - n.x, player.z - n.z);
       if (d < 2.2 && d < bd) { bd = d; best = { npc: n }; }
     }
+    for (const v of vehicles) { const d = Math.hypot(player.x - v.x, player.z - v.z); if (d < (v.car ? 3 : 1.9) && d < bd) { bd = d; best = { veh: v }; } }
+    for (const c of roadCars) { const d = Math.hypot(player.x - c.x, player.z - c.z); if (c.stopped && d < 10 && d < bd) { bd = d; best = { stop: c }; } }
     return best;
   }
 
@@ -185,7 +263,7 @@
   // ---------- Návštěvy autem: Staňa do servisu za tátou, tajemný noční zákazník ----------
   let visit = null, visitT = 25, nightVisitDone = false, mirka = null;
   const VISITS = {
-    stana: { col: CZ.hex('#3f8fd0'), path: [[-62, 30.5], [20, 30.5], [20, 22], [20, 9], [13.5, -3], [13.5, -14]], walkTo: [15.5, -19.4], stay: 40, exit: [[13.5, -3], [20, 9], [20, 22], [20, 34.5], [60, 34.5]], kom: 'stana' },
+    stana: { col: CZ.hex('#c0392b'), truck: true, path: [[-90, 30.5], [20, 30.5], [20, 24], [20, 15]], walkTo: [15.5, -19.4], stay: 40, exit: [[20, 24], [20, 34.5], [90, 34.5]], kom: 'stana' },
     tajny: { col: CZ.hex('#111111'), path: [[60, 34.5], [20, 34.5], [20, 22], [20, 9], [12.5, -2]], walkTo: [16.6, -9.5], stay: 14, exit: [[20, 9], [20, 22], [20, 30.5], [-62, 30.5]], kom: 'tajny' },
   };
   function startVisit(k) {
@@ -241,6 +319,7 @@
     storyT -= dt;
     if (storyT <= 0) { storyT = CZ.rand(45, 75); if (!nearStation && CZ.Kom.quietFor() > 18) CZ.Kom.story(); }
     komT -= dt; if (komT > 0) return; komT = 0.5;
+    for (const n of npcs) if (npcVisible(n) && Math.hypot(player.x - n.x, player.z - n.z) < 4.5 && CZ.Kom.line('npc_' + n.k, 1, 240)) break;
     let spot = null;
     for (const sp of W.spots) if (Math.hypot(player.x - sp.x, player.z - sp.z) < sp.r) { spot = sp.id; break; }
     if (!spot) {
@@ -254,6 +333,7 @@
       let key = spot;
       if (spot === 'lopuch' && S.tenants.lopuch.status === 'gone') key = 'lopuchGone';
       if (spot === 'fukes' && S.tenants.fukes.status !== 'ok') key = 'fukesBurned';
+      if (spot === 'lado' && S.flags.ladoAway) key = 'ladoAway';
       if (CZ.Kom.line(key, 1, spot === 'village' ? 120 : 90)) lastSpot = spot; // nepovedlo se (komentátor mluví) → zkusí znovu
     } else if (!spot) lastSpot = null;
   }
@@ -263,7 +343,11 @@
     const S = CZ.Game.S;
     t += dt;
     night = CZ.clamp(night + ((S && S.phase === 'night') ? dt : -dt) * 0.6, 0, 1);
-    if (playing && !CZ.paused) {
+    if (playing && !CZ.paused && riding) {
+      const moving = driveUpdate(dt);
+      nearStation = { exit: true };
+      komTick(dt, moving);
+    } else if (playing && !CZ.paused) {
       let mx = 0, mz = 0;
       const k = input.keys;
       if (k.w || k.arrowup) mz -= 1; if (k.s || k.arrowdown) mz += 1; if (k.a || k.arrowleft) mx -= 1; if (k.d || k.arrowright) mx += 1;
@@ -278,11 +362,12 @@
         const ty = Math.atan2(wx, wz); let d = ty - player.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); player.yaw += d * Math.min(1, dt * 12);
         player.walk = Math.min(1, player.walk + dt * 6);
         W.collide(player, 0.42);
+        for (const v of vehicles) { const dx = player.x - v.x, dz = player.z - v.z, d = Math.hypot(dx, dz), m = v.r + 0.4; if (d < m && d > 0.01) { player.x = v.x + dx / d * m; player.z = v.z + dz / d * m; } }
         if (cam.mode === 'third' && !input.drag) { let dy = (player.yaw + Math.PI) - cam.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); cam.yaw += dy * Math.min(1, dt * 1.6) * Math.abs(mx); }
       } else player.walk = Math.max(0, player.walk - dt * 6);
       nearStation = findStation();
       komTick(dt, len > 0.08);
-    } else nearStation = null;
+    } else { nearStation = null; engineSound(false); }
 
     // NPC
     for (const n of npcs) {
@@ -298,7 +383,8 @@
         const pd = Math.hypot(player.x - n.x, player.z - n.z);
         if (pd < 4) { const ty = Math.atan2(player.x - n.x, player.z - n.z); let d = ty - n.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); n.yaw += d * Math.min(1, dt * 5); }
         else if (n.wait <= 0 && !n.parked) {
-          if (n.k === 'kika') { const m = npcs.find(q => q.k === 'maro'); if (m && Math.random() < .6) { n.tx = m.x + 0.9; n.tz = m.z + 0.4; } }
+          const pair = { kika: 'maro', natka: 'jarek' }[n.k];
+          if (pair) { const m = npcs.find(q => q.k === pair); if (m && Math.random() < .6) { n.tx = m.x + 0.9; n.tz = m.z + 0.4; } }
           if (n.tx == null) { if (n.area) { n.tx = CZ.rand(n.area[0], n.area[2]); n.tz = CZ.rand(n.area[1], n.area[3]); } else { n.tx = n.hx + CZ.rand(-2.5, 2.5); n.tz = n.hz + CZ.rand(-2, 2); } }
         }
       }
@@ -310,14 +396,20 @@
     for (const [i, g] of dogs.entries()) {
       const pd = Math.hypot(player.x - g.x, player.z - g.z);
       if (pd < 10 && pd > 2.5) { g.tx = player.x + (i ? 1.4 : -1.4); g.tz = player.z + 1.2; }
-      else if (pd >= 10) { g.wait -= dt; if (g.wait <= 0) { g.tx = 14.5 + CZ.rand(-2.5, 2); g.tz = -9.5 + CZ.rand(-4, 4); g.wait = CZ.rand(2, 6); } }
+      else if (pd >= 10) { const sd = npcs.find(n => n.k === 'sedo'); g.wait -= dt; if (sd && Math.hypot(sd.x - g.x, sd.z - g.z) > 2.2) { g.tx = sd.x + (i ? 1.2 : -1.2); g.tz = sd.z + 1; } else if (g.wait <= 0) { g.tx = 14.5 + CZ.rand(-2.5, 2); g.tz = -9.5 + CZ.rand(-4, 4); g.wait = CZ.rand(2, 6); } }
       const dx = g.tx - g.x, dz = g.tz - g.z, d = Math.hypot(dx, dz);
       if (d > 0.3) { const sp = pd > 6 ? 6.5 : 3; g.x += dx / d * sp * dt; g.z += dz / d * sp * dt; g.yaw = Math.atan2(dx, dz); g.walk = 1; } else g.walk = Math.max(0, g.walk - dt * 5);
     }
 
+    if (sedoDog) { const sd = npcs.find(n => n.k === 'sedo'); if (sd) { const dx = sd.x - 0.9 - sedoDog.x, dz = sd.z + 0.8 - sedoDog.z, d = Math.hypot(dx, dz); if (d > 0.4) { const sp = d > 4 ? 5 : 2.2; sedoDog.x += dx / d * sp * dt; sedoDog.z += dz / d * sp * dt; sedoDog.yaw = Math.atan2(dx, dz); sedoDog.walk = 1; } else sedoDog.walk = Math.max(0, sedoDog.walk - dt * 5); } }
     updateVisits(dt);
     // Auta na silnici
-    for (const c of roadCars) { c.s += c.v * dt; if (c.s > roadLen) c.s -= roadLen; if (c.s < 0) c.s += roadLen; const p = roadAt(c.s, c.v > 0 ? 1.9 : -1.9); c.x = p.x; c.z = p.z; c.yaw = p.yaw + (c.v > 0 ? 0 : Math.PI); }
+    for (const c of roadCars) {
+      const dx = player.x - c.x, dz = player.z - c.z, fwd = dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw), side = Math.abs(dx * Math.cos(c.yaw) - dz * Math.sin(c.yaw));
+      const was = c.stopped; c.stopped = !riding && playing && fwd > -1 && fwd < 9 && side < 3;
+      if (c.stopped && !was) CZ.Audio.beep(380, .18, 'square', .05);
+    }
+    for (const c of roadCars) { if (c.stopped) continue; c.s += c.v * dt; if (c.s > roadLen) c.s -= roadLen; if (c.s < 0) c.s += roadLen; const p = roadAt(c.s, c.v > 0 ? 1.9 : -1.9); c.x = p.x; c.z = p.z; c.yaw = p.yaw + (c.v > 0 ? 0 : Math.PI); }
 
     // Oheň u Fukese
     if (S && S.tenants.fukes.status === 'burning') {
@@ -350,6 +442,7 @@
     env.lights = L.slice(0, 6);
     R.begin(vp, cs.eye, env);
     R.draw(W.staticMesh, M4.ident());
+    { const gl = R.gl; gl.disable(gl.CULL_FACE); R.draw(W.shadowMesh, M4.ident(), [0, 0, 0], null, 0.3 * (1 - night * 0.85)); gl.enable(gl.CULL_FACE); }
     if (W.groundTex) { const r = W.texRect; R.drawTextured('plane', M4.chain(M4.T(r[0] + r[2] / 2, 0.005, r[1] + r[3] / 2), M4.S(r[2], 1, r[3])), W.groundTex, r); }
 
     const zone = W.zoneAt(player.x, player.z);
@@ -367,15 +460,25 @@
     }
     // Bagry
     const gold = S && S.excavatorGold, sh = 0.5 + 0.5 * Math.sin(t * 3);
-    W.drawExcavator(-32, -30, 0.6, t, gold ? [0.85, 0.62, 0.12] : null, t * 0.7, gold ? [0.35 + sh * 0.3, 0.25 + sh * 0.2, 0.02] : null);
-    W.drawExcavator(-24.5, -37, -0.4, t, null, t * 0.5 + 2);
+    for (const [i, e] of W.excavators.entries()) {
+      const g = gold && e.gold;
+      W.drawExcavator(e.x, e.z, e.yaw, t, g ? [0.85, 0.62, 0.12] : null, t * (0.4 + i * 0.13) + i, g ? [0.35 + sh * 0.3, 0.25 + sh * 0.2, 0.02] : null, e.s);
+    }
     if (S && S.excavatorGold) R.draw('box', M4.chain(M4.T(-32, 0.05, -30), M4.S(5, 0.02, 6)), [0, 0, 0], [0.4, 0.33, 0.05], 0.35);
     // Auta na silnici
     for (const c of roadCars) if (Math.hypot(c.x - player.x, c.z - player.z) < 260) W.drawCar(c.x, c.z, c.yaw, c.col);
-    if (visit) W.drawCar(visit.car.x, visit.car.z, visit.car.yaw, visit.V.col);
+    if (visit) (visit.V.truck ? W.drawTruck : W.drawCar)(visit.car.x, visit.car.z, visit.car.yaw, visit.V.col);
     if (mirka) W.drawBeetle(mirka.x, mirka.z, mirka.yaw, [0.05, 0.05, 0.06]);
     // Postavy
-    W.drawCharacter(CZ.LOOKS.rg, player.x, player.z, player.yaw, player.walk, t);
+    const lightsOn = night > 0.3;
+    for (const v of vehicles) {
+      const me = v === riding;
+      if (v.kind === 'merc') W.drawMercedes(v.x, v.z, v.yaw, v.col, lightsOn || me);
+      else if (v.kind === 'caddy') W.drawCaddy(v.x, v.z, v.yaw, v.col, lightsOn || me);
+      else if (v.kind === 'car') W.drawCar(v.x, v.z, v.yaw, v.col);
+      else W.drawBike(v.x, v.z, v.yaw, v.kind, v.lean, me, t);
+    }
+    if (!riding) W.drawCharacter(CZ.LOOKS.rg, player.x, player.z, player.yaw, player.walk, t);
     for (const n of npcs) {
       if (!npcVisible(n)) continue;
       let look = CZ.LOOKS[n.k];
@@ -384,6 +487,8 @@
       if (n.k === 'fukes' && fukesDead) for (let i = 0; i < 3; i++) { const p = (t * 0.6 + i / 3) % 1; R.draw('box', M4.chain(M4.T(n.x + Math.sin(t + i) * .2, 2.1 + p * 1.5, n.z), M4.S(.25 + p * .3, .25 + p * .3, .25 + p * .3)), [.25, .25, .25], null, 0.6 * (1 - p)); }
     }
     for (const g of dogs) W.drawDog(g.x, g.z, g.yaw, g.walk, t, g.col);
+    if (sedoDog) W.drawDog(sedoDog.x, sedoDog.z, sedoDog.yaw, sedoDog.walk, t, sedoDog.col);
+    if (!CZ.Game.S.flags.ladoAway) W.drawCaddy(-33, 24.3, Math.PI / 2, [0.92, 0.92, 0.92], night > 0.3); // Laďova montážní dodávka
     // oheň
     for (const p of fire) {
       const k = p.life / p.max, s = p.smoke ? 1.2 + (1 - k) * 1.5 : 0.5 + k * 0.6;
@@ -434,7 +539,8 @@
   function updateHUD() {
     const S = CZ.Game.S; if (!S) return;
     const m = S.tenants.rg.money;
-    const key = [Math.round(m), Math.round(S.energy), S.month, S.week, S.phase, Math.round(S.heat), nearStation && (nearStation.id || nearStation.npc.k)].join('|');
+    const ns = nearStation, nk = ns && (ns.id || (ns.npc && ns.npc.k) || (ns.veh && ns.veh.id) || (ns.stop && 'stop') || (ns.exit && 'exit'));
+    const key = [Math.round(m), Math.round(S.energy), S.month, S.week, S.phase, Math.round(S.heat), nk].join('|');
     if (key === lastHud) return; lastHud = key;
     $('#hudMoney').textContent = CZ.fmt(m); $('#hudMoney').className = m < 0 ? 'bad' : '';
     $('#hudEnergy').style.width = CZ.clamp(S.energy, 0, 130) / 1.3 + '%';
@@ -445,14 +551,14 @@
     $('#hudHeat').style.width = S.heat + '%';
     const pr = $('#prompt');
     if (nearStation) {
-      const txt = nearStation.npc ? '💬 Mluvit: ' + npcName(nearStation.npc.k) : CZ.Game.stationLabel(nearStation.id);
+      const txt = ns.exit ? '🚪 Vystoupit' : ns.veh ? (ns.veh.car ? '🚗 Nasednout: ' : '🏍️ Nasednout: ') + ns.veh.name : ns.stop ? '✋ Stopnout auto a nasednout' : ns.npc ? '💬 Mluvit: ' + npcName(ns.npc.k) : CZ.Game.stationLabel(ns.id);
       pr.innerHTML = (isTouch ? '' : '<kbd>E</kbd> ') + txt; pr.classList.remove('hidden'); $('#btnAct').classList.add('ready');
     } else { pr.classList.add('hidden'); $('#btnAct').classList.remove('ready'); }
   }
 
   // ---------- Menu ----------
   const HELP = '<p><b>Cíl:</b> vydržet 6 měsíců v Chronozóně, platit nájem a skončit jako nejbohatší nájemník.</p>' +
-    '<ul><li>Přes den dělej melouchy u sousedů: 🔥 svařování přímo v RG studiu, 🔧 opravy (Zdena), 🚜 bagrování (Bagry), 🪚 dřevo pro Fukese (ošidí tě). Každý stojí energii.</li><li>Celá vesnice Strání je volně k projití – hospoda, hřiště, kaplička, lesy. Plný joystick / Shift = běh. Komentátor Mirek všechno komentuje (🎙️ vypne hlas).</li>' +
+    '<ul><li>Přes den dělej melouchy u sousedů: 🔥 svařování přímo v RG studiu, 🔧 opravy (Zdena), 🚜 bagrování (Bagry), 🪚 dřevo pro Fukese (ošidí tě). Každý stojí energii.</li><li>🚗 Robin má černý Mercedes a modrý VW Caddy (venku před studiem), zelenou Kawasaki Ninja a bílou Husqvarnu (v hale studia). Přijď k nim a dej AKCE = nasednout. Na silnici se dá postavit před auto, stopnout ho a vzít si ho. Řízení: plyn/brzda nahoru-dolů, zatáčení vlevo-vpravo, AKCE = vystoupit.</li><li>Celá vesnice Strání je volně k projití – hospoda, hřiště, kaplička, lesy. Plný joystick / Shift = běh. Komentátor Mirek všechno komentuje (🎙️ vypne hlas).</li>' +
     '<li>Večer jdi na 🛋️ gauč v RG studiu → noc. U 🪩 DJ pultu rozjedeš diskotéku – tam jsou velké prachy… a fízlové.</li>' +
     '<li>⛽ Benzínka a 🧊 lednice = energie. ♻️ Svaťa prodává krabice s překvapením. 💻 PC = žebříček a promo.</li>' +
     '<li>Na konci měsíce se platí nájem. Dva měsíce v mínusu = vystěhování.</li></ul>' +
@@ -520,7 +626,7 @@
     }
     CZ.Game.demo(); spawnNPCs(); // scéna za titulkem, bez ukládání
     requestAnimationFrame(frame);
-    window.CZ_DEBUG = { player, cam, get npcs() { return npcs; }, get visit() { return visit; }, act, toggleCam, startGame, forceVisit(k) { startVisit(k); }, forceStory() { storyT = 0; } };
+    window.CZ_DEBUG = { player, cam, get npcs() { return npcs; }, get visit() { return visit; }, get roadCars() { return roadCars; }, get riding() { return riding; }, act, toggleCam, startGame, forceVisit(k) { startVisit(k); }, forceStory() { storyT = 0; } };
   }
   window.addEventListener('load', boot);
 })(window.CZ);

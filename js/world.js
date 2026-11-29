@@ -27,7 +27,7 @@
   function box(x0, y0, z0, x1, y1, z1, c) {
     B.add('box', M4.chain(M4.T((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), M4.S(x1 - x0, y1 - y0, z1 - z0)), c);
   }
-  function solid(x0, z0, x1, z1, h, c, y0 = 0) { box(x0, y0, z0, x1, h, z1, c); W.colliders.push({ x0, z0, x1, z1 }); }
+  function solid(x0, z0, x1, z1, h, c, y0 = 0) { box(x0, y0, z0, x1, h, z1, c); W.colliders.push({ x0, z0, x1, z1 }); if (h > 2.5 && W.shadowBox) W.shadowBox((x0 + x1) / 2, (z0 + z1) / 2, 0, x1 - x0, z1 - z0, h); }
   function ground(x0, z0, x1, z1, y, c) { B.add('plane', M4.chain(M4.T((x0 + x1) / 2, y, (z0 + z1) / 2), M4.S(x1 - x0, 1, z1 - z0)), c); }
   function gable(x0, z0, x1, z1, y, h, c, ridgeAlongZ, target) {
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, oh = 0.5;
@@ -72,6 +72,7 @@
     }
     box(d.x0 + t, 0.01, d.z0 + t, d.x1 - t, 0.06, d.z1 - t, d.floor || C('#7b7b78'));
     W.zones.push({ id: d.id, x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1 });
+    W.shadowBox((d.x0 + d.x1) / 2, (d.z0 + d.z1) / 2, 0, d.x1 - d.x0, d.z1 - d.z0, d.h + 1.5);
     const roof = [];
     roof.push({ geo: 'box', m: M4.chain(M4.T((d.x0 + d.x1) / 2, d.h + 0.15, (d.z0 + d.z1) / 2), M4.S(d.x1 - d.x0, 0.3, d.z1 - d.z0)), col: d.ceil || C('#6b6458') });
     if (d.roofType === 'gable') gable(d.x0, d.z0, d.x1, d.z1, d.h + 0.3, d.roofH || 2.6, d.roof, d.ridgeZ, roof);
@@ -132,11 +133,10 @@
     fence(-46.3, 26, 4, 26.3); fence(22, 26, 36.3, 26.3);
 
     // 1) Dvůr Bagry Moravia (SZ) – hromady, skruže, palety
-    for (const [x, z, s] of [[-40, -40, 3], [-36, -42, 2.4], [-42, -33, 2.2], [-24, -41, 2]])
-      B.add('cone', M4.chain(M4.T(x, s * .5, z), M4.S(s * 2.4, s, s * 2.4)), CZ.pick([C('#9d9282'), C('#6f5e44'), C('#a89f8f')]));
-    for (let i = 0; i < 5; i++) B.add('cyl', M4.chain(M4.T(-22 - i * 1.6, 0.6, -24), M4.S(1.5, 1.2, 1.5)), C('#a8a49a'));
-    for (let i = 0; i < 4; i++) box(-43, i * 0.2, -26 + i * 1.3, -41.6, i * 0.2 + 0.18, -25 + i * 1.3, C('#a07850'));
-    W.colliders.push({ x0: -43, z0: -44, x1: -33, z1: -36 });
+    // Bagry Moravia mají na dvoře jen bagry (kreslí se dynamicky v main.js)
+    W.excavators = [{ x: -38, z: -38, yaw: 0.6, s: 1.15, gold: true }, { x: -27, z: -39, yaw: -0.4, s: 1 }, { x: -40, z: -26, yaw: 1.9, s: 0.9 },
+      { x: -22, z: -30, yaw: 2.6, s: 0.75 }, { x: -32, z: -26, yaw: -1.2, s: 0.6 }];
+    for (const e of W.excavators) { const r = 2.6 * e.s; W.colliders.push({ x0: e.x - r, z0: e.z - r, x1: e.x + r, z1: e.z + r }); }
     label('Bagry Moravia', -31, 6, -32, 'tenant', 'bagry');
     W.stations.push({ id: 'bagrovani', x: -30, z: -23, r: 3 });
 
@@ -197,9 +197,6 @@
     box(19.8, 0, -17.6, 21.8, 1.8, -16.7, C('#efefe6'));             // skříňka s nálepkama
     W.colliders.push({ x0: 18.35, z0: -17.65, x1: 21.9, z1: -16.5 });
     B.add('cyl', M4.chain(M4.T(19, 0.3, -2.4), M4.S(0.7, 0.6, 0.7)), C('#f07a1a')); // oranžový kýbl
-    box(21, 0.4, -3.3, 24.5, 0.9, -2, C('#3b3b3b'));                  // motorka
-    B.add('cyl', M4.chain(M4.T(21.3, 0.55, -2.65), M4.RX(Math.PI / 2), M4.RZ(Math.PI / 2), M4.S(1.1, 0.25, 1.1)), C('#1a1a1a'));
-    B.add('cyl', M4.chain(M4.T(24.2, 0.55, -2.65), M4.RZ(Math.PI / 2), M4.S(1.1, 0.25, 1.1)), C('#3a8fd6'));
     box(23.8, 0, -16.2, 25, 1.1, -15.2, C('#c0392b')); box(23.9, 1.1, -16.1, 24.9, 1.25, -15.3, C('#333')); // svářečka RG
     W.colliders.push({ x0: 23.7, z0: -16.3, x1: 25.1, z1: -15.1 });
     W.stations.push({ id: 'svarovani', x: 23.2, z: -13.9, r: 2 }, { id: 'lednice', x: 19, z: -15.4, r: 1.8 });
@@ -227,6 +224,12 @@
     B.add('cyl', M4.chain(M4.T(16.9, 0.5, -2.6), M4.S(0.7, 1, 0.7)), C('#2f7fd0'));
     W.colliders.push({ x0: 15.1, z0: -17.3, x1: 16.5, z1: -15.1 }, { x0: 15.8, z0: -5.1, x1: 16.8, z1: -4.1 });
 
+    W.dyn.push({ geo: 'box', m: M4.chain(M4.T(17.75, 4.85, -9.5), M4.S(0.12, 0.7, 3.2)), col: [0.1, 0.05, 0.15], emit: [0.75, 0.2, 1.0], key: 'neon' });
+    box(17.6, 4.45, -11.2, 17.8, 5.25, -7.8, C('#1a1a1a'));
+    // kontejnery na odpad u RG, palety
+    for (const [x, z, c] of [[12.2, -18.6, '#2f6f3a'], [13.8, -18.6, '#4a4a4a']]) { box(x - .7, 0, z - .6, x + .7, 1.3, z + .6, C(c)); box(x - .72, 1.3, z - .62, x + .72, 1.4, z + .62, C('#222')); W.colliders.push({ x0: x - .7, z0: z - .6, x1: x + .7, z1: z + .6 }); }
+    for (let i = 0; i < 3; i++) box(8.5, i * 0.16, -19 + i * 0.05, 9.7, i * 0.16 + 0.14, -17.8 + i * 0.05, C('#b08a5a'));
+
     // 9) Vyjebanec Fukes – dílna hned pod RG studiem, sklad dřeva jižně od ní (střecha zvlášť kvůli požáru)
     solid(22, 1, 32, 8, 4.5, col.wallBeige);
     W.fukesRoof = [];
@@ -237,6 +240,8 @@
       B.add('cyl', M4.chain(M4.T(25.5 + i * 0.9 + r * 0.45, 0.4 + r * 0.75, 13), M4.RX(Math.PI / 2), M4.S(0.85, 4.5, 0.85)), C('#8a5f36'));
     W.colliders.push({ x0: 25, z0: 10.6, x1: 31.2, z1: 15.4 });
     box(22, 0, 12.4, 23.8, 0.9, 13.6, C('#7a5a38'));             // špalek na řezání
+    box(22.8, 0.9, 12.9, 22.95, 1.6, 13.05, C('#6b4a2a')); box(22.6, 1.45, 12.85, 23.2, 1.65, 13.1, C('#9aa0a6')); // sekera
+    ground(21, 11.5, 25, 15.5, 0.09, C('#c9a46a'));               // piliny
     box(22.4, 0, 17, 23.4, 1.6, 18.2, C('#d9c27a'));             // cedule „DŘEVO – AKCE“
     label('Vyjebanec Fukes', 27, 8.5, 4.5, 'tenant', 'fukes');
     W.stations.push({ id: 'drevo', x: 23, z: 15, r: 2.4 });
@@ -270,7 +275,7 @@
     W.stations.push({ id: 'benzinka', x: 1, z: 42.5, r: 2.6 });
 
     // Zaparkovaná auta v areálu
-    car(-13.5, 8, 0, C('#c9c9c9')); car(-14, 22, Math.PI / 2, C('#8a1f1f')); car(-38, 23, Math.PI / 2, C('#3a3a3a')); car(10, -10, 0.3, C('#efefef'));
+    car(-13.5, 8, 0, C('#c9c9c9')); car(-14, 22, Math.PI / 2, C('#8a1f1f')); car(-38, 23, Math.PI / 2, C('#3a3a3a'));
 
     // Celá vesnice Strání podle leteckého snímku
     buildVillage();
@@ -283,6 +288,7 @@
       { id: 'lopuch', x: 4, z: -3, r: 6 }, { id: 'svata', x: 7, z: 15, r: 8 }, { id: 'lado', x: -27, z: 22, r: 8 }, { id: 'fukes', x: 26, z: 9, r: 7 },
       { id: 'benzinka', x: 10, z: 46, r: 10 });
     W.staticMesh = B.build();
+    W.shadowMesh = CZ.R.upload(W.shadow, null); W.shadow = null;
     B = null;
 
     // Stromy jako kolize (kmeny) – jen ty v dosahu hráče
@@ -302,6 +308,35 @@
   const inCompound = (x, z, m = 0) => x > -52 - m && x < 40 + m && z > -52 - m && z < 28 + m;
   const inStation = (x, z) => x > -10 && x < 30 && z > 36 && z < 58;
 
+  // ---- měkké stíny (poloprůhledná černá geometrie na zemi, jeden draw call) ----
+  W.shadow = [];
+  const SUN = [0.45, 0.8, 0.38];
+  function hull(pts) {
+    pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], up = [];
+    for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+    return lo.slice(0, -1).concat(up.slice(0, -1));
+  }
+  function shadowPoly(foot, h) {
+    const ox = -SUN[0] / SUN[1] * h, oz = -SUN[2] / SUN[1] * h;
+    const hp = hull(foot.concat(foot.map(([x, z]) => [x + ox, z + oz])));
+    const y = 0.115, o = W.shadow;
+    for (let i = 1; i < hp.length - 1; i++) for (const p of [hp[0], hp[i + 1], hp[i]]) o.push(p[0], y, p[1], 0, 1, 0);
+  }
+  function shadowBox(cx, cz, ang, w, d, h) {
+    const c = Math.cos(ang), s = Math.sin(ang), pts = [];
+    for (const [lx, lz] of [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]]) pts.push([cx + lx * c + lz * s, cz - lx * s + lz * c]);
+    shadowPoly(pts, h);
+  }
+  function shadowDisc(x, z, r, h) {
+    const pts = []; for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; pts.push([x + Math.cos(a) * r, z + Math.sin(a) * r]); }
+    const ox = -SUN[0] / SUN[1] * h * 0.6, oz = -SUN[2] / SUN[1] * h * 0.6;
+    shadowPoly(pts.map(([px, pz]) => [px + ox, pz + oz]), 0.01);
+  }
+  W.shadowBox = shadowBox;
+
   function buildVillage() {
     const D = window.CZ_VILLAGE;
     let seed = 99; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -314,6 +349,11 @@
       const Lm = CZ.clamp(L * MPP * 0.85, 5, 20), Wm = CZ.clamp(Wd * MPP * 0.85, 4.5, 12), h = Lm > 16 ? 4.2 : 3.2;
       B.add('box', M4.chain(M4.T(cx, h / 2, cz), M4.RY(a), M4.S(Wm, h, Lm)), CZ.pick(wallCols));
       B.add('prism', M4.chain(M4.T(cx, h + 1.1, cz), M4.RY(a + Math.PI / 2), M4.S(Lm + 0.6, 2.2, Wm + 0.6)), CZ.pick(roofCols));
+      const base = M4.chain(M4.T(cx, 0, cz), M4.RY(a));
+      for (const sx of [-1, 1]) for (const k of [-0.28, 0.28]) B.add('box', M4.mul(base, M4.chain(M4.T(sx * (Wm / 2 + 0.02), h * 0.55, k * Lm), M4.S(0.06, 0.9, 1.1))), col.window);
+      B.add('box', M4.mul(base, M4.chain(M4.T(0, 1.0, Lm / 2 + 0.02), M4.S(1.0, 2.0, 0.06))), C('#5a3a22'));          // dveře ve štítu
+      B.add('box', M4.mul(base, M4.chain(M4.T(Wm * 0.2, h + 1.9, -Lm * 0.25), M4.S(0.6, 1.4, 0.6))), C('#8a5a48'));   // komín
+      shadowBox(cx, cz, a, Wm, Lm, h + 1.6);
       const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
       const hx = (Wm * c + Lm * s) / 2 * 0.85, hz = (Wm * s + Lm * c) / 2 * 0.85;
       W.colliders.push({ x0: cx - hx, z0: cz - hz, x1: cx + hx, z1: cz + hz });
@@ -328,6 +368,7 @@
       B.add('box', M4.chain(M4.T(x, h * 0.3, z), M4.S(0.45 * s, h * 0.6, 0.45 * s)), col.trunk);
       B.add('blob', M4.chain(M4.T(x, h, z), M4.RY(rnd() * 6), M4.S(5.2 * s, 4.6 * s, 5.2 * s)), CZ.pick([col.leaf, col.leaf2, col.leaf3]));
       W.trees.push({ x, z, forest: true });
+      shadowDisc(x, z, 2.4 * s, h + 1);
     }
     // silnice: lomené čáry ze snímku (auty a lampami); úsek u areálu narovnaný na silnici před Chronozónou
     const roads = D.roads.map(r => r.map(([px, py]) => PX(px, py)));
@@ -365,6 +406,10 @@
     P(M4.chain(M4.T(-0.08, 1.77 + idle, 0.171), M4.S(0.06, 0.04, 0.01)), [0.05, 0.05, 0.05]);
     P(M4.chain(M4.T(0.08, 1.77 + idle, 0.171), M4.S(0.06, 0.04, 0.01)), [0.05, 0.05, 0.05]);
     if (spec.beard) P(M4.chain(M4.T(0, 1.62 + idle, 0.16), M4.S(0.3, 0.12, 0.04)), spec.beard);
+    P(M4.chain(M4.T(0, 1.71 + idle, 0.18), M4.S(0.07, 0.08, 0.05)), [spec.skin[0] * 0.88, spec.skin[1] * 0.8, spec.skin[2] * 0.75]); // nos
+    P(M4.chain(M4.T(0, 1.635 + idle, 0.171), M4.S(0.12, 0.025, 0.01)), [0.45, 0.2, 0.18]);                                          // pusa
+    for (const sx of [-0.08, 0.08]) P(M4.chain(M4.T(sx, 1.815 + idle, 0.172), M4.S(0.08, 0.02, 0.01)), spec.hair || spec.beard || [0.25, 0.18, 0.1]); // obočí
+    P(M4.chain(M4.T(0, 0.92 + idle, 0), M4.S(0.6, 0.07, 0.34)), [0.12, 0.1, 0.08]);                                                 // pásek
     const h = spec.hat || 'hair';
     if (h === 'cap') { P(M4.chain(M4.T(0, 1.95 + idle, 0), M4.S(0.37, 0.12, 0.37)), spec.hatCol); P(M4.chain(M4.T(0, 1.91 + idle, 0.24), M4.S(0.32, 0.04, 0.18)), spec.hatCol); }
     else if (h === 'hood') { P(M4.chain(M4.T(0, 1.8 + idle, -0.03), M4.S(0.42, 0.46, 0.4)), spec.shirt); P(M4.chain(M4.T(0, 1.99 + idle, 0.02), M4.S(0.37, 0.1, 0.37)), spec.hatCol); P(M4.chain(M4.T(0, 1.96 + idle, 0.26), M4.S(0.32, 0.04, 0.2)), spec.hatCol); }
@@ -391,8 +436,9 @@
     R.draw('plane', M4.chain(M4.T(x, 0.09, z), M4.S(0.6, 1, 1.0)), [0, 0, 0], null, 0.22);
   };
 
-  W.drawExcavator = function (x, z, yaw, t, tint, armPhase, glow) {
-    const R = CZ.R, base = M4.chain(M4.T(x, 0, z), M4.RY(yaw));
+  W.drawExcavator = function (x, z, yaw, t, tint, armPhase, glow, sc = 1) {
+    const R = CZ.R, base = M4.chain(M4.T(x, 0, z), M4.RY(yaw), M4.S(sc, sc, sc));
+    R.draw('plane', M4.chain(M4.T(x - 1.2 * sc, 0.12, z - 1 * sc), M4.RY(yaw), M4.S(3.6 * sc, 1, 4.8 * sc)), [0, 0, 0], null, 0.28);
     const body = tint || C('#e7b416');
     const P = (m, c, g) => R.draw(g || 'box', M4.mul(base, m), c, c === body ? glow : null);
     for (const sx of [-1, 1]) P(M4.chain(M4.T(sx * 1.25, 0.45, 0), M4.S(0.7, 0.9, 4.2)), [0.12, 0.12, 0.12]);
@@ -416,6 +462,79 @@
     for (const [ox, oz] of [[-.9, 1.3], [.9, 1.3], [-.9, -1.4], [.9, -1.4]])
       R.draw('cyl', M4.mul(base, M4.chain(M4.T(ox, 0.36, oz), M4.RZ(Math.PI / 2), M4.S(0.72, 0.3, 0.72))), [0.08, 0.08, 0.08]);
     R.draw('plane', M4.chain(M4.T(x, 0.09, z), M4.RY(yaw), M4.S(2.2, 1, 4.4)), [0, 0, 0], null, 0.25);
+  };
+
+  // ---- Robinova vozidla a kamion ----
+  const VBox = (base, m, c, e) => CZ.R.draw('box', M4.mul(base, m), c, e);
+  const VWheel = (base, x, y, z, r, w, c) => CZ.R.draw('cyl', M4.mul(base, M4.chain(M4.T(x, y, z), M4.RZ(Math.PI / 2), M4.S(r, w, r))), c || [0.07, 0.07, 0.07]);
+  const shadowQuad = (x, z, yaw, w, l) => CZ.R.draw('plane', M4.chain(M4.T(x, 0.12, z), M4.RY(yaw), M4.S(w, 1, l)), [0, 0, 0], null, 0.3);
+  W.drawMercedes = function (x, z, yaw, c, lights) {
+    const b = M4.chain(M4.T(x, 0, z), M4.RY(yaw)), glass = [0.12, 0.16, 0.22], chrome = [0.75, 0.77, 0.8];
+    VBox(b, M4.chain(M4.T(0, 0.62, 0), M4.S(1.9, 0.62, 4.8)), c);
+    VBox(b, M4.chain(M4.T(0, 1.18, -0.3), M4.S(1.7, 0.55, 2.5)), glass);
+    VBox(b, M4.chain(M4.T(0, 1.47, -0.3), M4.S(1.6, 0.06, 2.2)), c);
+    VBox(b, M4.chain(M4.T(0, 0.7, 2.41), M4.S(0.7, 0.32, 0.04)), chrome);               // maska
+    CZ.R.draw('cyl', M4.mul(b, M4.chain(M4.T(0, 0.98, 2.3), M4.RX(Math.PI / 2), M4.S(0.18, 0.02, 0.18))), chrome); // hvězda
+    for (const sx of [-0.7, 0.7]) { VBox(b, M4.chain(M4.T(sx, 0.75, 2.41), M4.S(0.35, 0.14, 0.04)), [1, 1, 0.9], lights ? [0.9, 0.9, 0.7] : [0.2, 0.2, 0.15]); VBox(b, M4.chain(M4.T(sx, 0.78, -2.41), M4.S(0.4, 0.14, 0.04)), [0.8, 0.05, 0.05], [0.35, 0, 0]); }
+    for (const [wx, wz] of [[-0.9, 1.5], [0.9, 1.5], [-0.9, -1.5], [0.9, -1.5]]) { VWheel(b, wx, 0.36, wz, 0.72, 0.26); VWheel(b, wx * 1.01, 0.36, wz, 0.42, 0.28, chrome); }
+    shadowQuad(x, z, yaw, 2.2, 5);
+  };
+  W.drawCaddy = function (x, z, yaw, c, lights) {
+    const b = M4.chain(M4.T(x, 0, z), M4.RY(yaw)), glass = [0.12, 0.16, 0.22];
+    VBox(b, M4.chain(M4.T(0, 1.0, -0.2), M4.S(1.85, 1.45, 4.1)), c);
+    VBox(b, M4.chain(M4.T(0, 0.65, 2.15), M4.S(1.8, 0.7, 0.6)), c);
+    VBox(b, M4.chain(M4.T(0, 1.35, 1.6), M4.RX(-0.45), M4.S(1.65, 0.75, 0.05)), glass);
+    for (const sx of [-0.93, 0.93]) VBox(b, M4.chain(M4.T(sx, 1.35, 0.9), M4.S(0.04, 0.5, 0.9)), glass);
+    VBox(b, M4.chain(M4.T(0, 0.55, 2.46), M4.S(1.4, 0.25, 0.04)), [0.15, 0.15, 0.15]);
+    for (const sx of [-0.7, 0.7]) VBox(b, M4.chain(M4.T(sx, 0.85, 2.46), M4.S(0.3, 0.15, 0.04)), [1, 1, 0.9], lights ? [0.9, 0.9, 0.7] : [0.2, 0.2, 0.15]);
+    VBox(b, M4.chain(M4.T(0, 1.2, -2.31), M4.S(1.6, 0.8, 0.04)), glass);
+    for (const [wx, wz] of [[-0.9, 1.5], [0.9, 1.5], [-0.9, -1.45], [0.9, -1.45]]) VWheel(b, wx, 0.34, wz, 0.68, 0.25);
+    shadowQuad(x, z, yaw, 2.1, 4.8);
+  };
+  // motorka: lean = náklon v zatáčce; rider = vykreslí jezdce
+  W.drawBike = function (x, z, yaw, kind, lean, rider, t) {
+    const b = M4.chain(M4.T(x, 0, z), M4.RY(yaw), M4.RZ(lean || 0));
+    const ninja = kind === 'ninja', body = ninja ? [0.2, 0.75, 0.15] : [0.95, 0.95, 0.95], dark = [0.08, 0.08, 0.08];
+    VWheel(b, 0, 0.34, 0.75, 0.68, 0.14); VWheel(b, 0, 0.34, -0.75, 0.68, 0.16);
+    VWheel(b, 0, 0.34, 0.75, 0.3, 0.16, [0.6, 0.6, 0.62]); VWheel(b, 0, 0.34, -0.75, 0.3, 0.17, [0.6, 0.6, 0.62]);
+    if (ninja) {
+      VBox(b, M4.chain(M4.T(0, 0.72, 0.05), M4.S(0.42, 0.42, 1.25)), body);
+      VBox(b, M4.chain(M4.T(0, 0.98, 0.55), M4.RX(-0.5), M4.S(0.42, 0.35, 0.55)), body);
+      VBox(b, M4.chain(M4.T(0, 1.15, 0.7), M4.RX(-0.9), M4.S(0.3, 0.25, 0.03)), [0.3, 0.35, 0.4]);
+      VBox(b, M4.chain(M4.T(0, 0.88, -0.55), M4.S(0.3, 0.12, 0.6)), dark);
+      VBox(b, M4.chain(M4.T(0, 0.85, 0.85), M4.S(0.18, 0.1, 0.04)), [1, 1, 0.9], [0.8, 0.8, 0.6]);
+    } else {
+      VBox(b, M4.chain(M4.T(0, 0.75, 0), M4.S(0.25, 0.3, 0.9)), [0.25, 0.25, 0.28]);
+      VBox(b, M4.chain(M4.T(0, 1.0, -0.35), M4.S(0.28, 0.1, 0.9)), dark);
+      VBox(b, M4.chain(M4.T(0, 0.95, 0.75), M4.RX(0.4), M4.S(0.3, 0.06, 0.55)), body);
+      VBox(b, M4.chain(M4.T(0, 0.75, -0.95), M4.RX(-0.3), M4.S(0.25, 0.06, 0.5)), body);
+      VBox(b, M4.chain(M4.T(0, 1.1, 0.48), M4.S(0.3, 0.32, 0.12)), body);
+      VBox(b, M4.chain(M4.T(0, 1.18, 0.4), M4.S(0.7, 0.04, 0.04)), dark);
+      VBox(b, M4.chain(M4.T(0.16, 0.6, 0.25), M4.S(0.08, 0.5, 0.08)), [0.6, 0.5, 0.2]);    // výfuk
+    }
+    VBox(b, M4.chain(M4.T(0, 1.12, 0.45), M4.S(0.75, 0.04, 0.04)), dark);                   // řidítka
+    shadowQuad(x, z, yaw, 0.7, 2);
+    if (rider) { // sedící Robin
+      const L = CZ.LOOKS.rg, rb = M4.mul(b, M4.T(0, 0.35, -0.2));
+      const P = (m, c) => CZ.R.draw('box', M4.mul(rb, m), c);
+      for (const sx of [-0.18, 0.18]) { P(M4.chain(M4.T(sx, 0.75, 0.2), M4.S(0.2, 0.2, 0.7)), L.pants); P(M4.chain(M4.T(sx * 1.4, 0.45, 0.5), M4.S(0.18, 0.55, 0.2)), L.pants); P(M4.chain(M4.T(sx * 1.4, 0.15, 0.6), M4.S(0.2, 0.12, 0.3)), L.shoes); }
+      P(M4.chain(M4.T(0, 1.15, 0.12), M4.RX(ninja ? 0.5 : 0.2), M4.S(0.55, 0.62, 0.3)), L.shirt);
+      for (const sx of [-0.33, 0.33]) P(M4.chain(M4.T(sx, 1.15, 0.45), M4.RX(1.1), M4.S(0.15, 0.55, 0.16)), L.shirt);
+      P(M4.chain(M4.T(0, 1.6, ninja ? 0.42 : 0.25), M4.S(0.4, 0.4, 0.42)), ninja ? [0.1, 0.1, 0.12] : [0.9, 0.9, 0.92]); // helma
+      P(M4.chain(M4.T(0, 1.6, ninja ? 0.64 : 0.47), M4.S(0.3, 0.14, 0.02)), [0.15, 0.2, 0.3]);
+    }
+  };
+  W.drawTruck = function (x, z, yaw, c) {
+    const b = M4.chain(M4.T(x, 0, z), M4.RY(yaw)), glass = [0.12, 0.16, 0.22];
+    VBox(b, M4.chain(M4.T(0, 1.85, 4.6), M4.S(2.5, 2.6, 2.3)), c);                         // kabina
+    VBox(b, M4.chain(M4.T(0, 2.4, 5.76), M4.S(2.2, 1.0, 0.04)), glass);
+    VBox(b, M4.chain(M4.T(0, 1.1, 5.76), M4.S(2.3, 0.4, 0.06)), [0.6, 0.6, 0.62]);
+    VBox(b, M4.chain(M4.T(0, 2.25, -1.6), M4.S(2.55, 3.2, 10)), [0.92, 0.92, 0.9]);         // návěs
+    VBox(b, M4.chain(M4.T(1.29, 2.25, -1.6), M4.S(0.02, 1.0, 7)), c);                       // pruh na návěsu
+    VBox(b, M4.chain(M4.T(-1.29, 2.25, -1.6), M4.S(0.02, 1.0, 7)), c);
+    VBox(b, M4.chain(M4.T(0, 0.55, 1), M4.S(1.2, 0.3, 11)), [0.15, 0.15, 0.15]);            // rám
+    for (const wz of [4.8, 0.8, -4.8, -5.9]) for (const sx of [-1.05, 1.05]) VWheel(b, sx, 0.5, wz, 1.0, 0.4);
+    shadowQuad(x, z, yaw, 2.8, 12.5);
   };
 
   W.drawCar = function (x, z, yaw, c) {

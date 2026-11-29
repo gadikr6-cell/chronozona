@@ -11,10 +11,10 @@
   const TENANTS = {
     rg:     { name: 'RG studio',       rent: 10000, money: 12000, biz: 'Robin – svařování, studio a noční party' },
     zdena:  { name: 'Zdena servis',    rent: 7000,  money: 15000, biz: 'autoservis' },
-    bagry:  { name: 'Bagry Moravia',   rent: 20000, money: 60000, biz: 'zemní práce' },
+    bagry:  { name: 'Bagry Moravia',   rent: 20000, money: 60000, biz: 'bagry, jenom bagry' },
     lopuch: { name: 'Lopuch',          rent: 15000, money: 9000,  biz: 'bylinková čajovna' },
-    svata:  { name: 'Svaťa',           rent: 8000,  money: 14000, biz: 'výkup čehokoliv' },
-    lado:   { name: 'Laďo Mahdal',     rent: 8000,  money: 16000, biz: 'v pohodě (čím se živí, nikdo neví)' },
+    svata:  { name: 'Svaťa',           rent: 8000,  money: 14000, biz: 'výkup (hlavně kradeného)' },
+    lado:   { name: 'Laďo Mahdal',     rent: 8000,  money: 16000, biz: 'montáže – střídá to, v pohodě' },
     fukes:  { name: 'Vyjebanec Fukes', rent: 12000, money: 11000, biz: 'dřevo a podvody' },
   };
   CZ.TENANTS = TENANTS;
@@ -33,6 +33,11 @@
     maro:   { skin: H('#dcad86'), shirt: H('#1d1d1d'), pants: H('#3b3b3b'), shoes: H('#c0392b'), hat: 'cap', hatCol: H('#f0f0f0'), beard: H('#3a2a1a') },
     kika:   { skin: H('#f0c9a8'), shirt: H('#e26aa8'), pants: H('#2a2a3a'), shoes: H('#fff'), hat: 'long', hair: H('#5a3a22'), scale: 0.93 },
     stana:  { skin: H('#e6b892'), shirt: H('#3f8fd0'), pants: H('#2f3f5f'), shoes: H('#eee'), hat: 'hair', hair: H('#c8a060') },
+    chromek:{ skin: H('#e4b590'), shirt: H('#2e6b3a'), pants: H('#222'), shoes: H('#fafafa'), hat: 'cap', hatCol: H('#111'), beard: H('#5a4030') },
+    macicek:{ skin: H('#ebc29c'), shirt: H('#d35400'), pants: H('#34495e'), shoes: H('#7a4a20'), hat: 'hair', hair: H('#d8b25a') },
+    jarek:  { skin: H('#e0b089'), shirt: H('#34495e'), pants: H('#2c3e50'), shoes: H('#ddd'), hat: 'hair', hair: H('#4a3020'), beard: H('#4a3020') },
+    natka:  { skin: H('#f2cfae'), shirt: H('#f1c40f'), pants: H('#5d4a8a'), shoes: H('#fff'), hat: 'long', hair: H('#b08850'), scale: 0.92 },
+    sedo:   { skin: H('#dcae86'), shirt: H('#7f8c8d'), pants: H('#3e4a2e'), shoes: H('#3a2a1a'), hat: 'cap', hatCol: H('#556b2f'), beard: H('#6a5a4a') },
     tajny:  { skin: H('#c9a080'), shirt: H('#0d0d0d'), pants: H('#0d0d0d'), shoes: H('#000'), hat: 'hood', hatCol: H('#000'), glasses: H('#000') },
     majitel:{ skin: H('#eac3a0'), shirt: H('#232323'), pants: H('#232323'), shoes: H('#111'), hat: 'hair', hair: H('#e8e8e8'), scale: 1.05 },
   };
@@ -143,13 +148,23 @@
     bagry: ['Bagry Moravia vyhrabaly kabel od internetu celé vesnice. „Myslely jsme, že je to kořen.“', 'Bagry si objednaly sushi do bagru. Bagrem.', 'Šéf Bagrů koupil tři stejné řetězy. „Na každý den jeden.“', 'Bagry Moravia vykopaly díru, pak ji zasypaly a fakturovaly obojí.'],
     zdena: ['Zdena servis opravil auto za 40 minut. Zákazník brečel štěstím.', 'Zdena vyměnil olej, brzdy a názor jednoho zákazníka na elektromobily.', 'U Zdeny se tvoří fronta. Zdena si to užívá.'],
     lopuch: ['Lopuch zalévá kaktus čajem. Kaktus vypadá nervózně.', 'Lopuch prodal čaj z kopřiv. Zákazník se vrátil s vyrážkou.', 'Lopuch meditoval 6 hodin. Pak zjistil, že je pondělí.'],
-    svata: ['Svaťa vykoupil 40 kg mosazi. Byly to kliky z jeho vlastního domu.', 'Svaťa prodal Bagrům „originál“ díl na bagr. Je to díl od pračky.', 'Svaťa nabízí ojeté pneumatiky „jen trošku kulaté“.'],
-    lado: ['Laďo Mahdal v klidu nařezal dřevo. Nic se nestalo. Laďo je v pohodě.', 'Laďo pije kafe a dívá se, jak ostatní panikaří.', 'Laďo dal sousedovi dřevo na zimu. Soused mu dal slivovici. Fér.'],
+    svata: ['Ze hřbitova zmizely mosazné vázy. Svaťa má ve výkupu nové mosazné vázy. Náhoda.', 'Svaťa prodal Bagrům „originál“ díl na bagr. Ten díl byl z jejich vlastního bagru.', 'Zdenovi zmizely ze servisu tři kola. Svaťa nabízí tři kola. Stejný rozměr.', 'Svaťa ukradl Laďovi dodávku. Laďo byl zrovna na montáži. Vrátil ji, protože neměla benzín.', 'Svaťa tvrdí, že nic nekrade. Jen věci „najde dřív, než je někdo ztratí“.'],
+    lado: ['Laďo Mahdal odjel na montáž do Německa. Vrátí se, až se vrátí. V pohodě.', 'Laďo se vrátil z montáže, vyspal se a odjel na další. Střídá to.', 'Laďo Mahdal v klidu nařezal dřevo. Nic se nestalo. Laďo je v pohodě.', 'Laďo pije kafe a dívá se, jak ostatní panikaří.', 'Laďo dal sousedovi dřevo na zimu. Soused mu dal slivovici. Fér.'],
     fukes: ['Fukes prodal babičce z vesnice kubík dřeva. Doma zjistila, že je to půl kubíku a jeden pařez.', 'Fukes zalévá dřevo, aby víc vážilo. Prý „přírodní váha“.', 'Fukes prodal stejnou fůru dřeva třem lidem. Dovezl ji nikomu.', 'Fukes si půjčil peníze od Svati. Svaťa si za ně vzal Fukesovu pilu.', 'Fukes tvrdí, že jeho metr má sto centimetrů. Má osmdesát. Měřil to Zdena.'],
   };
 
   // ---------- Události s volbou pro hráče ----------
   const EVENTS = [
+    { id: 'svataTheft', title: '🕵️ Zmizela svářečka', html: '<p>Ráno chybí v RG studiu svářečka. Svaťa má ve výkupu na prodej svářečku. Stejnou. S nálepkou RG.</p>',
+      choices: [
+        { t: 'Koupit si ji zpátky (2 000)', run() { addMoney('rg', -2000); addMoney('svata', 2000); return 'Svaťa: „Pro tebe sleva, kámo.“ Svářečka je zpátky. Za tvoje vlastní peníze.'; } },
+        { t: 'Poslat na něj Šeďu se psy', run() { addMoney('svata', -1500); return 'Šeďo přišel se třemi psy. Svaťa vrátil svářečku, dvě prodlužky a omluvu, kterou taky někde ukradl. Svaťa −1 500 Kč.'; } },
+      ] },
+    { id: 'macicekLie', title: '🤥 Jan Macíček má kšeft', html: '<p>Jan Macíček:</p><blockquote>„Dej mi 3 000, mám kamaráda v Praze, prodá ti repráky za polovic. Fakt. Přísahám na babičku.“</blockquote>',
+      choices: [
+        { t: 'Dát mu 3 000', run() { addMoney('rg', -3000); return 'Kamarád v Praze neexistuje. Repráky taky ne. Macíček je prý „taky v šoku“.'; } },
+        { t: 'Nevěřit mu', run() { return 'Macíček se urazil a za hodinu vyprávěl celé vesnici, že mu dlužíš deset tisíc.'; } },
+      ] },
     { id: 'loanBagry', title: '🤝 Bagry chtějí půjčit', html: '<p>Šéf Bagry Moravia přijde se zlatým řetězem kolem krku:</p><blockquote>„Hele, půjč 5 000. Vrátíme po zakázce. Čestný bagrový.“</blockquote>',
       choices: [
         { t: 'Půjčit 5 000', run() { addMoney('rg', -5000); addMoney('bagry', 5000); S.pending.push({ at: absWeek() + 3, k: 'bagryLoan' }); return 'Bagry si vzaly prachy a hned objednaly sushi.'; } },
@@ -324,14 +339,14 @@
 
   async function svataBox() {
     if (S.tenants.svata.status !== 'ok') return;
-    if (S.svataWeek === absWeek()) return UI.toast('Svaťa: „Krabice došly. Přijď příští týden, něco ukradnu.“');
-    const i = await UI.modal({ title: '♻️ Svaťův výkup', html: '<p>Svaťa:</p><blockquote>„Krabice s překvapením. 1 500. Může tam bejt cokoliv. Fakt cokoliv.“</blockquote>', buttons: [{ t: 'Koupit (1 500)', cls: 'primary', disabled: me().money < 1500 }, { t: 'Nekoupit' }] });
+    if (S.svataWeek === absWeek()) return UI.toast('Svaťa: „Krabice došly. Přijď příští týden, něco ukradnu. Teda… seženu.“');
+    const i = await UI.modal({ title: '♻️ Svaťův výkup', html: '<p>Svaťa (zloděj):</p><blockquote>„Krabice s překvapením. 1 500. Odkud to je, se neptej. Fakt se neptej.“</blockquote>', buttons: [{ t: 'Koupit (1 500)', cls: 'primary', disabled: me().money < 1500 }, { t: 'Nekoupit' }] });
     if (i !== 0) return;
     S.svataWeek = absWeek(); addMoney('rg', -1500); addMoney('svata', 1500);
     const roll = Math.random();
     let txt;
     if (roll < .08) { addMoney('rg', 12000); txt = '💎 Starý Rolex! (asi pravý) Prodal jsi ho za 12 000 Kč.'; }
-    else if (roll < .35) { addMoney('rg', 3500); txt = '🔋 Krabice baterek a funkční repro. Prodáno za 3 500 Kč.'; }
+    else if (roll < .35) { addMoney('rg', 3500); txt = '🔊 Funkční repro s nálepkou RG studio… Svaťa ho ukradl tobě. Prodal jsi ho dál za 3 500 Kč.'; }
     else if (roll < .6) { addMoney('rg', 1500); txt = '🛞 Jedno kolo od Fukesovy dodávky. Fukes ho od tebe koupil zpátky za 1 500 Kč.'; }
     else if (roll < .8) { S.energy = Math.min(130, S.energy + 30); txt = '🥫 Konzervy gulášové polévky. Najedl ses. +30 energie.'; }
     else txt = '🐔 Lopuchova slepice. Živá. Naštvaná. Utekla.';
@@ -363,13 +378,18 @@
     zdena: () => CZ.pick(['Kdo umí, ten opravuje. Kdo neumí, prodává dřevo jako Fukes.', 'Brzdy, olej, rozvody. A kafe. Hlavně kafe.', 'Až budeš mít čas, mám tu Octavii, co dělá „tuk tuk tuk“.', 'Já to tady přežiju všechny. Teda… možná kromě tebe.']),
     bagry: () => S.excavatorGold ? CZ.pick(['Viděls ten zlatej bagr? To je investice, vole.', 'Peníze jsou na to, aby se utrácely. Proto je nemáme.', 'Nájem? Zaplatíme. Někdy. Nějak.']) : CZ.pick(['Kopeme, kopeme. Kde to jde, kde to nejde.', 'Přemýšlíme o LED světlech na bagr. Pro respekt.', 'Bagr je život.']),
     lopuch: () => CZ.pick(['Cítíš tu energii? To je kopřiva.', 'Moje čajovna je zatím… v kontemplativní fázi.', 'Někdy si myslím, že mě tu nikdo nechce. Pak si dám čaj.']),
-    svata: () => CZ.pick(['Kupuju všechno. Prodávám všechno. Nevím nic.', 'Máš doma nějakej kov? Nebo kabely? Nebo souseda?', 'To není kradený, to je… přemístěný.']),
-    lado: () => CZ.pick(['V pohodě.', 'Dřevo je klidný. Já jsem klidnej. Všechno je v pohodě.', 'Nájem mám zaplacenej na tři měsíce dopředu. V pohodě.', 'Bagry zase něco koupili? V pohodě. Mě to nevadí.']),
+    svata: () => CZ.pick(['To není kradený, to je… přemístěný.', 'Já nekradu. Já jen věci najdu dřív, než je někdo ztratí.', 'Máš doma nějakej kov? Nebo kabely? Já se jen ptám.', 'Ten tvůj Monster v lednici… no, už není v lednici.', 'Kdyby se někdo ptal, já jsem byl celou noc doma.']),
+    lado: () => CZ.pick(['Zítra jedu na montáž. Nebo pozítří. V pohodě.', 'Montáže, doma, montáže, doma. Střídám to. V pohodě.', 'V pohodě.', 'Dřevo je klidný. Já jsem klidnej. Všechno je v pohodě.', 'Nájem mám zaplacenej na tři měsíce dopředu. V pohodě.', 'Bagry zase něco koupili? V pohodě. Mě to nevadí.']),
     fukes: () => S.tenants.fukes.status === 'ok' ? CZ.pick(['Suchý dřevo, kamaráde. Suchý jak poušť. Neptej se, proč kape.', 'Metr je metr. Můj je jen trochu… úspornější.', 'Pro tebe speciální cena. Dvojnásobná.', 'Já nikoho neošidil. Oni se jen špatně podívali.', 'Mně se daří skvěle. Hlavně to neříkej majiteli.']) : CZ.pick(['…to nebyl můj benzín.', 'Kdo mi zapálil dřevo? Jo… já.', 'Pojištění je pro lidi, co plánujou vyhořet.']),
     ondra: () => CZ.pick(['Robine, ten počítač zase jede jak Fukesova dodávka. Přeinstaluju to.', 'Kdo zase stahoval „drivery“ z divnejch stránek? Svaťa?', 'RAM, kámo. Potřebuješ víc RAM. Všichni potřebujou víc RAM.', 'Já tady jen spravuju počítače. Co se děje v noci, nevím. Nic nevím.']),
     maro: () => CZ.pick(['Čau Robine! Kika chtěla jít domů, tak jsme přišli sem.', 'Dneska je party? Vždycky je party.', 'Viděls ten zlatej bagr? Kika chce taky jeden.', 'Já tu jen sedím. Sedím tu profesionálně.']),
     kika: () => CZ.pick(['Maro, pojď už… Ne, počkej, ještě chvíli.', 'Robine, máte tu hrozně hezký fialový světla.', 'Psi jsou nejlepší členové RG studia. Bez debat.', 'Kdo vypil všechny Monstery z lednice? Maro?']),
-    stana: () => CZ.pick(['Jedu za taťkou do servisu. Taťko, potřebuješ s něčím pomoct? Taťko? Taťko!', 'Zdena je nejlepší mechanik na světě. Fakt. Říkám to, protože je to pravda. A protože je to taťka.', 'Tvoje auto je fakt hezký, Robine. Fakt. Můžu ti ho umýt?', 'Pane majiteli, máte dneska krásnou kravatu!']),
+    stana: () => CZ.pick(['Taťko, můžu ti…? Taťko? Taťko, můžu ti podat klíč?', 'Přijel jsem kamionem! Taťko, viděls? Taťko, můžu ti ukázat kamion?', 'Taťko, můžu ti umýt auto? A pak kamion? Taťko?', 'Jedu za taťkou do servisu. Taťko, potřebuješ s něčím pomoct? Taťko? Taťko!', 'Zdena je nejlepší mechanik na světě. Fakt. Říkám to, protože je to pravda. A protože je to taťka.', 'Tvoje auto je fakt hezký, Robine. Fakt. Můžu ti ho umýt?', 'Pane majiteli, máte dneska krásnou kravatu!']),
+    chromek: () => CZ.pick(['Já jsem v RG studiu od začátku. Od začátku čeho? Prostě od začátku.', 'Robine, dneska party? Já beru repráky. Teda… ty bereš repráky.', 'Ondro, mně zase nejde Wi-Fi. Jo, zase.', 'Člen RG studia, kámo. Mám i kartičku. Teda nemám, ale budu mít.']),
+    macicek: () => CZ.pick(['Včera jsem vyhrál v loterii milion. Teda dva. Ale nemám je u sebe.', 'Znám se s majitelem, sníží ti nájem. Fakt. Už jsem mu volal. Teda zavolám.', 'Já jsem ten zlatej bagr navrhoval. Bagry mi za to dlužej.', 'Byl jsem na Mount Everestu. Dvakrát. Jednou v pondělí.', 'Fukes je můj bratranec. Teda není. Ale mohl by bejt.']),
+    jarek: () => CZ.pick(['Natko, pojď, jdeme za Robinem do studia.', 'My s Natkou jsme tu jen na chvilku. Jako vždycky. Na celej večer.', 'Robine, ty psi jsou větší než minule. Fakt.']),
+    natka: () => CZ.pick(['Jarku, nech ho, on pracuje.', 'Ahoj Robine! Máte tu hezky. Hlavně ty fialový světla.', 'Jarek říkal, že dneska bude klid. Jarek to říká vždycky.']),
+    sedo: () => CZ.pick(['Psi jsou v pohodě, Robine. Nakrmil jsem je. Dvakrát. Oni tvrdili, že ne.', 'Můj pes a tvoji psi jsou nejlepší parta v areálu. Lepší než lidi.', 'Pohlídám ti je, jasně. Jen mi nech v lednici něco k pití.', 'Šeďo. Teda Lukáš. Ale Šeďo.']),
     tajny: () => CZ.pick(['…', 'Nevidíš mě.', 'Jsem tu jen pro… vodu. Minerálku.']),
     majitel: () => CZ.pick(['Nájem je splatný na konci měsíce. Ne „někdy“, pane studio.', 'Pozoruju vás ze věžáku. Všechny.', 'Ta vaše „nahrávací studia“ jsou nějak hlasitá v noci.']),
   };
@@ -446,6 +466,7 @@
     const finished = wasMonthEnd && S.month === MONTHS;
     if (wasMonthEnd) { S.month++; S.week = 1; } else S.week++;
     S.phase = 'day'; S.energy = 100; S.done = {}; S.fridge = 0;
+    S.flags.ladoAway = Math.random() < 0.45 ? 1 : 0; // Laďo střídá montáže a domov
 
     if (wasMonthEnd) {
       const mine = me();
