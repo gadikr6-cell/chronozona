@@ -10,7 +10,7 @@
   W.drawCharacter = function (spec, x, z, yaw, walk, t, extra) {
     if (Math.hypot(x - cx, z - cz) > 42) return oldChar(spec, x, z, yaw, walk, t, extra);
     extra = extra || {};
-    const s = spec.scale || 1, base = M4.chain(M4.T(x, 0, z), M4.RY(yaw), M4.S(s, s, s));
+    const s = spec.scale || 1, base = M4.chain(extra.m || M4.chain(M4.T(x, 0, z), M4.RY(yaw)), M4.S(s, s, s));
     const ph = (x * 3.1 + z * 1.7) % 6, sw = Math.sin(t * 9 + ph * 0 ) * 0.62 * walk, idle = Math.sin(t * 2 + ph) * 0.02, ride = extra.ride;
     const P = (m, c, e) => R.draw('box', M4.mul(base, m), c, e);
     const sk = spec.skin, skD = K(sk, .82), pants = spec.pants, shirt = spec.shirt;

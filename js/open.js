@@ -19,7 +19,7 @@
   ];
   const ROBIN = Object.assign({}, CZ.LOOKS.rg);
   function setChar(i) {
-    const r = ROSTER[i]; let look = r[1] ? (typeof r[1] === 'string' ? CZ.LOOKS[r[1]] : r[1]) : ROBIN;
+    const r = ROSTER[i]; CZ.selChar = r[0]; let look = r[1] ? (typeof r[1] === 'string' ? CZ.LOOKS[r[1]] : r[1]) : ROBIN;
     CZ.LOOKS.rg = Object.assign({}, look);
     try { localStorage.setItem('cz.char', i); } catch (e) { /* bez ukládání */ }
     document.querySelectorAll('#chars button').forEach((b, k) => b.classList.toggle('primary', k === i));
@@ -222,6 +222,7 @@
     let o = null, od = bd;
     for (const sh of st.shops) { const d = Math.hypot(P0.x - sh.dx, P0.z - sh.dz); if (d < 3.2 && d < od) { od = d; o = { id: 'shop', label: sh.kind === 'bar' ? (st.wpn >= 2 ? '🔫 Vykrást strip bar' : '💃 Drink + tanec (500 Kč)') : (st.wpn >= 2 ? '🔫 Vykrást ' + sh.name : '🛒 Nakoupit v: ' + sh.name + ' (150 Kč)'), run: () => shopAct(sh) }; } }
     for (const c of st.cars) { const d = Math.hypot(P0.x - c.x, P0.z - c.z); if (d < 3.4 && d < od) { od = d; o = { id: 'jack', label: '🚗 Vzít auto (řidič vystoupí)', run: () => jack(c) }; } }
+    const mo = CZ.MX && CZ.MX.station(P0); if (mo) o = mo;
     return o ? { open: o } : best;
   }
   function jack(c) {
@@ -244,14 +245,14 @@
       if (st.hold || X.input.keys.f) attack();
       updCops(dt); updRunover(dt);
     }
-    updPeds(dt); updCars(dt);
+    updPeds(dt); updCars(dt); if (CZ.MX) CZ.MX.update(dt, t);
     for (const s of st.shops) s.cd -= dt;
     st.fx = st.fx.filter(f => (f.life -= dt) > 0);
     if (st.el) st.el.textContent = X.playing ? (st.wanted > .05 ? '★'.repeat(Math.ceil(st.wanted)) + '☆'.repeat(5 - Math.ceil(st.wanted)) + '  ' : '') + WP[st.wpn].n : '';
     if (st.el) st.el.style.color = st.wanted > .05 ? '#ff5252' : '#fff';
   }
   function render(t, night) {
-    if (!X) return; const R = CZ.R, P0 = X.player;
+    if (!X) return; const R = CZ.R, P0 = X.player; if (CZ.MX) CZ.MX.render(t);
     for (const p of st.peds) {
       if (pdist(p) > 110) continue;
       if (p.state === 'walk' || p.state === 'flee') W.drawCharacter(p.look, p.x, p.z, p.yaw, p.walk, t + p.s * .1, p.state === 'flee' ? { armUp: true } : null);
@@ -273,8 +274,8 @@
     for (const f of st.fx) { const dx = f.ex - f.x, dz = f.ez - f.z, l = Math.hypot(dx, dz) || .1; R.draw('box', M4.chain(M4.T((f.x + f.ex) / 2, 1.25, (f.z + f.ez) / 2), M4.RY(Math.atan2(dx, dz)), M4.S(.05, .05, l)), [0, 0, 0], [1, .9, .4]); }
   }
   CZ.Open = {
-    init(ctx) { X = ctx; setupRoads(); if (!roads.length) return; ui(); buildShops(); reset(); },
-    reset() { if (X && roads.length) reset(); },
+    init(ctx) { X = ctx; setupRoads(); if (!roads.length) return; ui(); buildShops(); if (CZ.MX) CZ.MX.init(X); reset(); },
+    reset() { if (X && roads.length) { reset(); if (CZ.MX) CZ.MX.reset(); } },
     st, pose: () => (st.wpn >= 2 ? { aim: st.wpn === 3 ? 2 : 1 } : null), update, render, pick: (b, d) => X && roads.length ? station(b, d) : b, drawScooter,
   };
 })(window.CZ);

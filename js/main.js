@@ -478,6 +478,7 @@
       if (v.kind === 'merc') W.drawMercedes(v.x, v.z, v.yaw, v.col, lightsOn || me);
       else if (v.kind === 'caddy') W.drawCaddy(v.x, v.z, v.yaw, v.col, lightsOn || me);
       else if (v.kind === 'car') W.drawCar(v.x, v.z, v.yaw, v.col);
+      else if (v.kind === 'mx') CZ.MX.drawBike(v, me, t);
       else if (v.kind === 'scooter') CZ.Open.drawScooter(v.x, v.z, v.yaw, v.lean, me, t);
       else W.drawBike(v.x, v.z, v.yaw, v.kind, v.lean, me, t);
     }
