@@ -9,7 +9,7 @@
 
   // ---------- Nájemníci (nájmy podle zadání) ----------
   const TENANTS = {
-    rg:     { name: 'RG studio',       rent: 10000, money: 12000, biz: 'Robin – svařování, studio a noční party' },
+    rg:     { name: 'RG studio', rent: 10000, money: 12000, biz: 'Robin – svařování, studio a noční party' },
     zdena:  { name: 'Zdena servis',    rent: 7000,  money: 15000, biz: 'autoservis' },
     bagry:  { name: 'Bagry Moravia',   rent: 20000, money: 60000, biz: 'bagry, jenom bagry' },
     lopuch: { name: 'Lopuch',          rent: 15000, money: 9000,  biz: 'bylinková čajovna' },
@@ -22,7 +22,7 @@
   // Vzhled postav (barvy RGB 0–1)
   const H = CZ.hex;
   CZ.LOOKS = {
-    rg:     { skin: H('#e3b48c'), shirt: H('#141414'), pants: H('#1c1c1c'), shoes: H('#4fb3ea'), hat: 'hood', hatCol: H('#0d0d0d'), beard: H('#8a6a40') },
+    rg:     { skin: H('#e3b48c'), shirt: H('#141414'), pants: H('#1c1c1c'), shoes: H('#4fb3ea'), hat: 'hair', hair: H('#9a8450'), beard: H('#8a6a40') },
     zdena:  { skin: H('#e8bf9a'), shirt: H('#2a4f9a'), pants: H('#284a90'), shoes: H('#222'), hat: 'hair', hair: H('#9a9a9a') },
     bagry:  { skin: H('#d9a67e'), shirt: H('#4a4a4a'), pants: H('#333'), shoes: H('#5a3a1a'), hat: 'helmet', hatCol: H('#f2c21a'), vest: H('#d8ef1f'), scale: 1.12 },
     lopuch: { skin: H('#efc7a5'), shirt: H('#4f8a3a'), pants: H('#6b4a2e'), shoes: H('#3b2a1a'), hat: 'cap', hatCol: H('#d8c27a') },
@@ -30,14 +30,14 @@
     lado:   { skin: H('#e2b18a'), shirt: H('#b03030'), pants: H('#3b4f7a'), shoes: H('#4a3220'), hat: 'hair', hair: H('#6a6a6a'), beard: H('#7a7a7a') },
     fukes:  { skin: H('#d8a882'), shirt: H('#5b6b3a'), pants: H('#3d3a34'), shoes: H('#2a2a2a'), hat: 'cap', hatCol: H('#a8322a'), beard: H('#4a3a2a') },
     ondra:  { skin: H('#e8bd98'), shirt: H('#ececec'), pants: H('#2b3a5a'), shoes: H('#eee'), hat: 'hair', hair: H('#3a2a1c'), glasses: H('#111') },
-    maro:   { skin: H('#dcad86'), shirt: H('#1d1d1d'), pants: H('#3b3b3b'), shoes: H('#c0392b'), hat: 'cap', hatCol: H('#f0f0f0'), beard: H('#3a2a1a') },
-    kika:   { skin: H('#f0c9a8'), shirt: H('#e26aa8'), pants: H('#2a2a3a'), shoes: H('#fff'), hat: 'long', hair: H('#5a3a22'), scale: 0.93 },
-    stana:  { skin: H('#e6b892'), shirt: H('#3f8fd0'), pants: H('#2f3f5f'), shoes: H('#eee'), hat: 'hair', hair: H('#c8a060') },
+    maro:   { skin: H('#dcad86'), shirt: H('#1d1d1d'), pants: H('#3b3b3b'), shoes: H('#c0392b'), beard: H('#3a2a1a'), hat: 'hair', hair: H('#e0c060') },
+    kika:   { skin: H('#f0c9a8'), shirt: H('#e26aa8'), pants: H('#2a2a3a'), shoes: H('#fff'), scale: 0.93, hat: 'long', hair: H('#3a2418') },
+    stana:  { skin: H('#e6b892'), shirt: H('#3f8fd0'), pants: H('#2f3f5f'), shoes: H('#eee'), hat: 'hair', hair: H('#9a8450') },
     chromek:{ skin: H('#e4b590'), shirt: H('#2e6b3a'), pants: H('#222'), shoes: H('#fafafa'), hat: 'cap', hatCol: H('#111'), beard: H('#5a4030') },
-    macicek:{ skin: H('#ebc29c'), shirt: H('#d35400'), pants: H('#34495e'), shoes: H('#7a4a20'), hat: 'hair', hair: H('#d8b25a') },
-    jarek:  { skin: H('#e0b089'), shirt: H('#34495e'), pants: H('#2c3e50'), shoes: H('#ddd'), hat: 'hair', hair: H('#4a3020'), beard: H('#4a3020') },
-    natka:  { skin: H('#f2cfae'), shirt: H('#f1c40f'), pants: H('#5d4a8a'), shoes: H('#fff'), hat: 'long', hair: H('#b08850'), scale: 0.92 },
-    sedo:   { skin: H('#dcae86'), shirt: H('#7f8c8d'), pants: H('#3e4a2e'), shoes: H('#3a2a1a'), hat: 'cap', hatCol: H('#556b2f'), beard: H('#6a5a4a') },
+    macicek:{ skin: H('#ebc29c'), shirt: H('#d35400'), pants: H('#34495e'), shoes: H('#7a4a20'), hat: 'hair', hair: H('#141010') },
+    jarek:  { skin: H('#e0b089'), shirt: H('#34495e'), pants: H('#2c3e50'), shoes: H('#ddd'), hat: 'hair', hair: H('#e0c060'), beard: H('#b89a50') },
+    natka:  { skin: H('#f2cfae'), shirt: H('#f1c40f'), pants: H('#5d4a8a'), shoes: H('#fff'), scale: 0.92, hat: 'long', hair: H('#3a2418') },
+    sedo:   { skin: H('#dcae86'), shirt: H('#7f8c8d'), pants: H('#3e4a2e'), shoes: H('#3a2a1a'), hatCol: H('#556b2f'), hat: 'hair', hair: H('#c0501f'), beard: H('#b04a22') },
     tajny:  { skin: H('#c9a080'), shirt: H('#0d0d0d'), pants: H('#0d0d0d'), shoes: H('#000'), hat: 'hood', hatCol: H('#000'), glasses: H('#000') },
     majitel:{ skin: H('#eac3a0'), shirt: H('#232323'), pants: H('#232323'), shoes: H('#111'), hat: 'hair', hair: H('#e8e8e8'), scale: 1.05 },
   };

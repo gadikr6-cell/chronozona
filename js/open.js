@@ -11,9 +11,9 @@
   const L = (skin, shirt, pants, shoes, hat, extra) => Object.assign({ skin: H(skin), shirt: H(shirt), pants: H(pants), shoes: H(shoes), hat }, extra || {});
   const ROSTER = [
     ['Robin', null], ['Maro', 'maro'], ['Staňo', 'stana'], ['Šeďo', 'sedo'], ['Kika', 'kika'], ['Ondra', 'ondra'],
-    ['Frýďa', L('#e2b48e', '#e67e22', '#2c3e50', '#fff', 'cap', { hatCol: H('#222'), beard: H('#4a3a2a') })],
-    ['Gábina', L('#f0c9a8', '#8e44ad', '#222233', '#eee', 'long', { hair: H('#2a1a12'), scale: 0.93 })],
-    ['Ťope', L('#d9a67e', '#16a085', '#333', '#111', 'hood', { hatCol: H('#1a1a1a') })],
+    ['Frýďa', L('#e2b48e', '#e67e22', '#2c3e50', '#fff', 'hair', { hair: H('#6a4426'), beard: H('#5a3a20') })],
+    ['Gábina', L('#f0c9a8', '#8e44ad', '#222233', '#eee', 'long', { hair: H('#3a2418'), scale: 0.93 })],
+    ['Ťope', L('#d9a67e', '#16a085', '#333', '#111', 'hair', { hair: H('#141010') })],
     ['Kikin', L('#e8bd98', '#c0392b', '#2b2b3b', '#ddd', 'hair', { hair: H('#6a4a2a'), glasses: H('#111') })],
     ['Plénix', L('#dcae86', '#f1c40f', '#1c1c1c', '#fff', 'cap', { hatCol: H('#c0392b'), beard: H('#2a2a2a'), scale: 1.05 })],
   ];
