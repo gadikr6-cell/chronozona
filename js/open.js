@@ -216,14 +216,7 @@
     v.x = P0.x + Math.sin(P0.yaw) * 1.6; v.z = P0.z + Math.cos(P0.yaw) * 1.6; v.yaw = P0.yaw; v.speed = 0;
     CZ.UI.toast('🛴 Koloběžka je tady');
   }
-  function drawScooter(x, z, yaw, lean, rider, t) {
-    const R = CZ.R, b = M4.chain(M4.T(x, 0, z), M4.RY(yaw), M4.RZ(lean || 0)), D = [.05, .05, .06];
-    R.draw('box', M4.mul(b, M4.chain(M4.T(0, .2, 0), M4.S(.26, .07, 1.05))), [.1, .62, .95]);
-    for (const zz of [.58, -.52]) R.draw('cyl', M4.mul(b, M4.chain(M4.T(0, .17, zz), M4.RZ(Math.PI / 2), M4.S(.34, .07, .34))), D);
-    R.draw('box', M4.mul(b, M4.chain(M4.T(0, .68, .52), M4.S(.06, 1, .06))), [.75, .75, .8]);
-    R.draw('box', M4.mul(b, M4.chain(M4.T(0, 1.18, .52), M4.S(.6, .05, .05))), D);
-    if (rider) W.drawCharacter(CZ.LOOKS.rg, x - Math.sin(yaw) * .08, z - Math.cos(yaw) * .08, yaw, 0, t);
-  }
+  const drawScooter = (...a) => CZ.Gfx.scooter(...a);
   function station(best, bd) {
     const P0 = X.player; if (X.riding || !X.playing) return best;
     let o = null, od = bd;
@@ -245,7 +238,7 @@
     if (!X.vehicles.find(q => q.kind === 'scooter')) X.vehicles.push({ id: 'scooter', name: 'koloběžka', kind: 'scooter', x: 17, z: -5.5, yaw: Math.PI / 2, max: 17, acc: 12, r: .7, speed: 0, lean: 0 });
   }
   function update(dt, t) {
-    if (!X || !roads.length) return; tt = t;
+    if (!X || !roads.length) return; tt = t; CZ.Gfx.setFocus(X.player.x, X.player.z);
     st.cd -= dt;
     if (X.playing && !CZ.paused) {
       if (st.hold || X.input.keys.f) attack();
@@ -261,10 +254,10 @@
     if (!X) return; const R = CZ.R, P0 = X.player;
     for (const p of st.peds) {
       if (pdist(p) > 110) continue;
-      if (p.state === 'walk' || p.state === 'flee') W.drawCharacter(p.look, p.x, p.z, p.yaw, p.walk, t + p.s * .1);
+      if (p.state === 'walk' || p.state === 'flee') W.drawCharacter(p.look, p.x, p.z, p.yaw, p.walk, t + p.s * .1, p.state === 'flee' ? { armUp: true } : null);
       else { R.draw('box', M4.chain(M4.T(p.x, .16, p.z), M4.RY(p.yaw), M4.S(.5, .28, 1.0)), p.look.shirt); R.draw('box', M4.chain(M4.T(p.x - Math.sin(p.yaw) * .85, .14, p.z - Math.cos(p.yaw) * .85), M4.RY(p.yaw), M4.S(.36, .24, .8)), p.look.pants); }
     }
-    for (const c of st.cops) W.drawCharacter(c.look, c.x, c.z, c.yaw, c.walk, t);
+    for (const c of st.cops) W.drawCharacter(c.look, c.x, c.z, c.yaw, c.walk, t, { aim: 1 });
     for (const c of st.cars) if (pdist(c) < 200) W.drawCar(c.x, c.z, c.yaw, c.col);
     for (const sh of st.shops) {
       const m = M4.chain(M4.T(sh.cx, 2, sh.cz), M4.RY(sh.yaw), M4.S(7, 4, 7));
@@ -278,11 +271,10 @@
       if (q) { sh.el.style.display = ''; sh.el.style.transform = 'translate(' + q.x + 'px,' + q.y + 'px) translate(-50%,-100%)'; } else sh.el.style.display = 'none';
     }
     for (const f of st.fx) { const dx = f.ex - f.x, dz = f.ez - f.z, l = Math.hypot(dx, dz) || .1; R.draw('box', M4.chain(M4.T((f.x + f.ex) / 2, 1.25, (f.z + f.ez) / 2), M4.RY(Math.atan2(dx, dz)), M4.S(.05, .05, l)), [0, 0, 0], [1, .9, .4]); }
-    if (!X.riding && X.playing && st.wpn >= 2) R.draw('box', M4.chain(M4.T(P0.x + Math.sin(P0.yaw) * .55, 1.2, P0.z + Math.cos(P0.yaw) * .55), M4.RY(P0.yaw), M4.S(.1, .12, st.wpn === 3 ? .7 : .4)), [.05, .05, .05]);
   }
   CZ.Open = {
     init(ctx) { X = ctx; setupRoads(); if (!roads.length) return; ui(); buildShops(); reset(); },
     reset() { if (X && roads.length) reset(); },
-    st, update, render, pick: (b, d) => X && roads.length ? station(b, d) : b, drawScooter,
+    st, pose: () => (st.wpn >= 2 ? { aim: st.wpn === 3 ? 2 : 1 } : null), update, render, pick: (b, d) => X && roads.length ? station(b, d) : b, drawScooter,
   };
 })(window.CZ);

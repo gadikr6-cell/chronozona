@@ -103,7 +103,11 @@ uniform mat4 uVP; uniform mat4 uM; uniform vec3 uTint;
 varying vec3 vCol; varying vec3 vNor; varying vec3 vWP;
 void main(){ vec4 wp = uM * vec4(aPos,1.0); vWP = wp.xyz; vNor = (uM * vec4(aNor,0.0)).xyz; vCol = aCol * uTint; gl_Position = uVP * wp; }`;
   const FS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 varying vec3 vCol; varying vec3 vNor; varying vec3 vWP;
 uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uAmb; uniform vec3 uFogCol; uniform vec3 uCam;
 uniform float uFogNear; uniform float uFogFar; uniform float uAlpha; uniform vec3 uEmit;
@@ -111,18 +115,33 @@ uniform vec4 uPL[6]; uniform vec3 uPLC[6];
 uniform sampler2D uTex; uniform float uUseTex; uniform vec4 uTexR;
 void main(){
   vec3 n = normalize(vNor);
+  vec3 V = normalize(uCam - vWP);
   vec3 base = vCol;
-  if (uUseTex > 0.5) base = texture2D(uTex, (vWP.xz - uTexR.xy) / uTexR.zw).rgb * 0.92;
-  float d = max(dot(n, uSun), 0.0);
-  vec3 light = uAmb + uSunCol * d;
+  bool tx = uUseTex > 0.5;
+  if (tx) base = texture2D(uTex, (vWP.xz - uTexR.xy) / uTexR.zw).rgb * 0.92;
+  else {
+    float h = fract(sin(dot(floor(vWP.xz * 2.0) + floor(vWP.y * 4.0), vec2(12.9898, 78.233))) * 43758.5453);
+    base *= 0.97 + 0.06 * h;
+    base *= mix(1.0, mix(0.68, 1.0, smoothstep(0.0, 1.6, vWP.y)), 1.0 - abs(n.y));
+  }
+  float nd = dot(n, uSun);
+  vec3 light = mix(uAmb * 0.7, uAmb * 1.2, n.y * 0.5 + 0.5) + uSunCol * max(nd * 0.8 + 0.2, 0.0);
   for (int i = 0; i < 6; i++) {
     vec3 L = uPL[i].xyz - vWP; float r = uPL[i].w;
     if (r > 0.0) { float dist = length(L); float k = clamp(1.0 - dist / r, 0.0, 1.0);
       light += uPLC[i] * k * k * (0.35 + 0.65 * max(dot(n, L / max(dist, 0.001)), 0.0)); }
   }
   vec3 c = base * light + uEmit;
+  if (!tx) {
+    vec3 Hv = normalize(uSun + V);
+    c += uSunCol * pow(max(dot(n, Hv), 0.0), 36.0) * step(0.0, nd) * 0.28;
+    c += uFogCol * pow(1.0 - max(dot(n, V), 0.0), 3.0) * 0.1;
+  }
+  c = clamp(c, 0.0, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.25);
+  vec3 vd = normalize(vWP - uCam);
+  vec3 fc = uFogCol + uSunCol * pow(max(dot(vd, uSun), 0.0), 6.0) * 0.22;
   float f = clamp((distance(vWP, uCam) - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
-  gl_FragColor = vec4(mix(c, uFogCol, f), uAlpha);
+  gl_FragColor = vec4(mix(c, fc, f), uAlpha);
 }`;
 
   class Mesh { constructor(vbo, count) { this.vbo = vbo; this.count = count; } }

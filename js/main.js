@@ -481,7 +481,7 @@
       else if (v.kind === 'scooter') CZ.Open.drawScooter(v.x, v.z, v.yaw, v.lean, me, t);
       else W.drawBike(v.x, v.z, v.yaw, v.kind, v.lean, me, t);
     }
-    if (!riding) W.drawCharacter(CZ.LOOKS.rg, player.x, player.z, player.yaw, player.walk, t);
+    if (!riding) W.drawCharacter(CZ.LOOKS.rg, player.x, player.z, player.yaw, player.walk, t, CZ.Open ? CZ.Open.pose() : null);
     for (const n of npcs) {
       if (!npcVisible(n)) continue;
       let look = CZ.LOOKS[n.k];
