@@ -100,7 +100,7 @@
   function npcVisible(n) { const S = CZ.Game.S; if (n.k === 'lado' && S.flags.ladoAway) return false; return !n.onlyRentWeek || S.week === 4; }
 
   CZ.Main = {
-    reset() { player.x = 15.5; player.z = -9.5; player.yaw = Math.PI / 2; spawnNPCs(); spawnVehicles(); updateHUD(); },
+    reset() { player.x = 15.5; player.z = -9.5; player.yaw = Math.PI / 2; spawnNPCs(); spawnVehicles(); if (CZ.Open) CZ.Open.reset(); updateHUD(); },
     npcLeave(k) {
       const n = npcs.find(q => q.k === k); if (!n) return;
       n.path = [[13, 24], [13, 32.5], [90, 32.5]]; n.leaving = true;
@@ -213,6 +213,7 @@
   function act() {
     if (!playing || CZ.paused || CZ.MG.active) return;
     if (riding) return getOff();
+    if (nearStation && nearStation.open) return nearStation.open.run();
     if (nearStation && nearStation.veh) return getOn(nearStation.veh);
     if (nearStation && nearStation.stop) { // stopnuté auto: Robin si ho vezme
       const c = nearStation.stop; roadCars.splice(roadCars.indexOf(c), 1);
@@ -243,7 +244,7 @@
     }
     for (const v of vehicles) { const d = Math.hypot(player.x - v.x, player.z - v.z); if (d < (v.car ? 3 : 1.9) && d < bd) { bd = d; best = { veh: v }; } }
     for (const c of roadCars) { const d = Math.hypot(player.x - c.x, player.z - c.z); if (c.stopped && d < 10 && d < bd) { bd = d; best = { stop: c }; } }
-    return best;
+    return CZ.Open ? CZ.Open.pick(best, bd) : best;
   }
 
   // ---------- Hlavní silnice (auta) ----------
@@ -418,6 +419,7 @@
     fire = fire.filter(p => (p.life -= dt) > 0);
     for (const p of fire) { p.y += p.vy * dt; p.x += Math.sin(t * 3 + p.z) * dt * 0.5; }
 
+    if (CZ.Open) CZ.Open.update(dt, t);
     updateHUD();
   }
 
@@ -476,6 +478,7 @@
       if (v.kind === 'merc') W.drawMercedes(v.x, v.z, v.yaw, v.col, lightsOn || me);
       else if (v.kind === 'caddy') W.drawCaddy(v.x, v.z, v.yaw, v.col, lightsOn || me);
       else if (v.kind === 'car') W.drawCar(v.x, v.z, v.yaw, v.col);
+      else if (v.kind === 'scooter') CZ.Open.drawScooter(v.x, v.z, v.yaw, v.lean, me, t);
       else W.drawBike(v.x, v.z, v.yaw, v.kind, v.lean, me, t);
     }
     if (!riding) W.drawCharacter(CZ.LOOKS.rg, player.x, player.z, player.yaw, player.walk, t);
@@ -486,6 +489,7 @@
       W.drawCharacter(look, n.x, n.z, n.yaw, n.walk, t + n.hx, n.leaving && n.k === 'lopuch' ? { carry: [0.6, 0.3, 0.2] } : null);
       if (n.k === 'fukes' && fukesDead) for (let i = 0; i < 3; i++) { const p = (t * 0.6 + i / 3) % 1; R.draw('box', M4.chain(M4.T(n.x + Math.sin(t + i) * .2, 2.1 + p * 1.5, n.z), M4.S(.25 + p * .3, .25 + p * .3, .25 + p * .3)), [.25, .25, .25], null, 0.6 * (1 - p)); }
     }
+    if (CZ.Open) CZ.Open.render(t, night);
     for (const g of dogs) W.drawDog(g.x, g.z, g.yaw, g.walk, t, g.col);
     if (sedoDog) W.drawDog(sedoDog.x, sedoDog.z, sedoDog.yaw, sedoDog.walk, t, sedoDog.col);
     if (!CZ.Game.S.flags.ladoAway) W.drawCaddy(-33, 24.3, Math.PI / 2, [0.92, 0.92, 0.92], night > 0.3); // Laďova montážní dodávka
@@ -539,7 +543,7 @@
   function updateHUD() {
     const S = CZ.Game.S; if (!S) return;
     const m = S.tenants.rg.money;
-    const ns = nearStation, nk = ns && (ns.id || (ns.npc && ns.npc.k) || (ns.veh && ns.veh.id) || (ns.stop && 'stop') || (ns.exit && 'exit'));
+    const ns = nearStation, nk = ns && (ns.id || (ns.npc && ns.npc.k) || (ns.veh && ns.veh.id) || (ns.stop && 'stop') || (ns.exit && 'exit') || (ns.open && ns.open.label));
     const key = [Math.round(m), Math.round(S.energy), S.month, S.week, S.phase, Math.round(S.heat), nk].join('|');
     if (key === lastHud) return; lastHud = key;
     $('#hudMoney').textContent = CZ.fmt(m); $('#hudMoney').className = m < 0 ? 'bad' : '';
@@ -551,13 +555,14 @@
     $('#hudHeat').style.width = S.heat + '%';
     const pr = $('#prompt');
     if (nearStation) {
-      const txt = ns.exit ? '🚪 Vystoupit' : ns.veh ? (ns.veh.car ? '🚗 Nasednout: ' : '🏍️ Nasednout: ') + ns.veh.name : ns.stop ? '✋ Stopnout auto a nasednout' : ns.npc ? '💬 Mluvit: ' + npcName(ns.npc.k) : CZ.Game.stationLabel(ns.id);
+      const txt = ns.open ? ns.open.label : ns.exit ? '🚪 Vystoupit' : ns.veh ? (ns.veh.car ? '🚗 Nasednout: ' : '🏍️ Nasednout: ') + ns.veh.name : ns.stop ? '✋ Stopnout auto a nasednout' : ns.npc ? '💬 Mluvit: ' + npcName(ns.npc.k) : CZ.Game.stationLabel(ns.id);
       pr.innerHTML = (isTouch ? '' : '<kbd>E</kbd> ') + txt; pr.classList.remove('hidden'); $('#btnAct').classList.add('ready');
     } else { pr.classList.add('hidden'); $('#btnAct').classList.remove('ready'); }
   }
 
   // ---------- Menu ----------
-  const HELP = '<p><b>Cíl:</b> vydržet 6 měsíců v Chronozóně, platit nájem a skončit jako nejbohatší nájemník.</p>' +
+  const HELP = '<p><b>Nově:</b> <kbd>Q</kbd> koloběžka, <kbd>E</kbd> auto/obchod, <kbd>F</kbd> útok, <kbd>1–4</kbd>/<kbd>R</kbd> zbraň. Pozor na policii (hvězdičky).</p>' +
+    '<p><b>Cíl:</b> vydržet 6 měsíců v Chronozóně, platit nájem a skončit jako nejbohatší nájemník.</p>' +
     '<ul><li>Přes den dělej melouchy u sousedů: 🔥 svařování přímo v RG studiu, 🔧 opravy (Zdena), 🚜 bagrování (Bagry), 🪚 dřevo pro Fukese (ošidí tě). Každý stojí energii.</li><li>🚗 Robin má černý Mercedes a modrý VW Caddy (venku před studiem), zelenou Kawasaki Ninja a bílou Husqvarnu (v hale studia). Přijď k nim a dej AKCE = nasednout. Na silnici se dá postavit před auto, stopnout ho a vzít si ho. Řízení: plyn/brzda nahoru-dolů, zatáčení vlevo-vpravo, AKCE = vystoupit.</li><li>Celá vesnice Strání je volně k projití – hospoda, hřiště, kaplička, lesy. Plný joystick / Shift = běh. Komentátor Mirek všechno komentuje (🎙️ vypne hlas).</li>' +
     '<li>Večer jdi na 🛋️ gauč v RG studiu → noc. U 🪩 DJ pultu rozjedeš diskotéku – tam jsou velké prachy… a fízlové.</li>' +
     '<li>⛽ Benzínka a 🧊 lednice = energie. ♻️ Svaťa prodává krabice s překvapením. 💻 PC = žebříček a promo.</li>' +
@@ -624,9 +629,10 @@
       render();
       requestAnimationFrame(frame);
     }
+    if (CZ.Open) CZ.Open.init({ player, cam, input, isTouch, get npcs() { return npcs; }, get vehicles() { return vehicles; }, get riding() { return riding; }, get playing() { return playing; }, getOn, getOff });
     CZ.Game.demo(); spawnNPCs(); // scéna za titulkem, bez ukládání
     requestAnimationFrame(frame);
-    window.CZ_DEBUG = { player, cam, get npcs() { return npcs; }, get visit() { return visit; }, get roadCars() { return roadCars; }, get riding() { return riding; }, act, toggleCam, startGame, forceVisit(k) { startVisit(k); }, forceStory() { storyT = 0; } };
+    window.CZ_DEBUG = { player, cam, get vehicles() { return vehicles; }, get npcs() { return npcs; }, get visit() { return visit; }, get roadCars() { return roadCars; }, get riding() { return riding; }, act, toggleCam, startGame, forceVisit(k) { startVisit(k); }, forceStory() { storyT = 0; } };
   }
   window.addEventListener('load', boot);
 })(window.CZ);
