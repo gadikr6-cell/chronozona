@@ -19,6 +19,7 @@
     { n: 'Klára', br: 'ktm', cc: 250, sp: 11, falls: true, look: look('#e67e22', '#3a2418', '#fff', .95) },
     { n: 'Starý Fukes', br: 'hus', cc: 250, sp: 6, blocker: true, line: 'To je moje trať! Uhni!', look: look('#a8322a', '#6a5a4a', '#a8322a') },
     { n: 'Mladý Fukes', br: 'hus', cc: 250, sp: 23, line: 'Čau, dáme to? Pod dvě minuty.', look: look('#ecf0f1', '#3a2a1c', '#1b3a8a') },
+    { n: 'Véna', br: 'yam', cc: 250, sp: 18.5, look: look('#3d5a80', '#4a3320', '#3d5a80') },
     { n: 'Robin', br: 'hus', cc: 250, sp: 19, look: look('#141414', '#9a8450', '#ecf0f1') },
   ];
 

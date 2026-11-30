@@ -15,6 +15,7 @@
     ['Gábina', L('#f0c9a8', '#8e44ad', '#222233', '#eee', 'long', { hair: H('#3a2418'), scale: 0.93 })],
     ['Ťope', L('#d9a67e', '#16a085', '#333', '#111', 'hair', { hair: H('#141010') })],
     ['Kikin', L('#e8bd98', '#c0392b', '#2b2b3b', '#ddd', 'hair', { hair: H('#6a4a2a'), glasses: H('#111') })],
+    ['Véna', L('#e0b48e', '#3d5a80', '#2b2b33', '#eee', 'hair', { hair: H('#4a3320'), beard: H('#4a3320') })],
     ['Plénix', L('#dcae86', '#f1c40f', '#1c1c1c', '#fff', 'cap', { hatCol: H('#c0392b'), beard: H('#2a2a2a'), scale: 1.05 })],
   ];
   const ROBIN = Object.assign({}, CZ.LOOKS.rg);
