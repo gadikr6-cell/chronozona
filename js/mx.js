@@ -16,7 +16,7 @@
     { n: 'Miro', br: 'yam', cc: 250, sp: 18.5, look: look('#2e5fd6', '#141010', '#2e5fd6') },
     { n: 'Frýďa', br: 'yam', cc: 250, sp: 19, look: look('#2e5fd6', '#6a4426', '#fff') },
     { n: 'Angelo', br: 'yam', cc: 250, sp: 18, look: look('#3a7bd5', '#141010', '#2e5fd6') },
-    { n: 'Klára', br: 'ktm', cc: 250, sp: 11, falls: true, look: look('#e67e22', '#3a2418', '#fff', .95) },
+    { n: 'Klára', br: 'ktm', cc: 85, sp: 9, sc: .86, falls: true, look: look('#e67e22', '#3a2418', '#fff', .95) },
     { n: 'Starý Fukes', br: 'hus', cc: 250, sp: 6, blocker: true, line: 'To je moje trať! Uhni!', look: look('#a8322a', '#6a5a4a', '#a8322a') },
     { n: 'Mladý Fukes', br: 'hus', cc: 250, sp: 23, line: 'Čau, dáme to? Pod dvě minuty.', look: look('#ecf0f1', '#3a2a1c', '#1b3a8a') },
     { n: 'Véna', br: 'yam', cc: 250, sp: 18.5, look: look('#3d5a80', '#4a3320', '#3d5a80') },
